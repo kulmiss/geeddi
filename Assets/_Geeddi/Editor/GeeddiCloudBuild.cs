@@ -16,7 +16,19 @@ namespace Geeddi.EditorTools
         [MenuItem("Geeddi/Build Test APK", priority = 40)]
         public static void BuildAndroidFromMenu()
         {
-            Build("Builds/Android/Geeddi.apk", false);
+            Build("Builds/Android/Geeddi.apk", false, BuildOptions.None);
+        }
+
+        /// <summary>Builds the APK, installs it on the phone connected by USB and starts it.</summary>
+        [MenuItem("Geeddi/Build And Run On Phone", priority = 41)]
+        public static void BuildAndRunOnPhoneFromMenu()
+        {
+            Build("Builds/Android/Geeddi.apk", false, BuildOptions.AutoRunPlayer);
+        }
+
+        public static void BuildAndRunOnPhone()
+        {
+            Build("Builds/Android/Geeddi.apk", true, BuildOptions.AutoRunPlayer);
         }
 
         public static void BuildAndroid()
@@ -24,10 +36,10 @@ namespace Geeddi.EditorTools
             string path = Argument("-customBuildPath");
             if (string.IsNullOrEmpty(path)) path = "build/Android/Geeddi.apk";
             if (!path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)) path += ".apk";
-            Build(path, true);
+            Build(path, true, BuildOptions.None);
         }
 
-        static void Build(string path, bool exitWhenDone)
+        static void Build(string path, bool exitWhenDone, BuildOptions buildOptions)
         {
             GeeddiProjectSetup.Run();
             string dir = Path.GetDirectoryName(path);
@@ -38,7 +50,7 @@ namespace Geeddi.EditorTools
             options.scenes = new[] { GeeddiProjectSetup.ScenePath };
             options.locationPathName = path;
             options.target = BuildTarget.Android;
-            options.options = BuildOptions.None;
+            options.options = buildOptions;
 
             BuildReport report = BuildPipeline.BuildPlayer(options);
             bool ok = report.summary.result == BuildResult.Succeeded;

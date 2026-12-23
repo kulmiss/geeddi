@@ -130,6 +130,9 @@ namespace Geeddi
             hud.SetWakeReady(near != null);
         }
 
+        /// <summary>The painting the Wake button would wake right now, or null.</summary>
+        public Painting WakeTarget { get { return Player != null && level != null ? NearestPainting() : null; } }
+
         Painting NearestPainting()
         {
             Vector2 feet = Player.transform.position;
