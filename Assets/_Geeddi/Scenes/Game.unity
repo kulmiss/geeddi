@@ -258,7 +258,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Geeddi.GameManager
   tuning: {fileID: 11400000, guid: 49c5cd8e94164bc4baa5f09a52806518, type: 2}
-  levels: []
+  levels:
+  - {fileID: 11400000, guid: f0b5a863b540d344091b00ee26fef76c, type: 2}
   levelIndex: 0
 --- !u!4 &1344627530
 Transform:

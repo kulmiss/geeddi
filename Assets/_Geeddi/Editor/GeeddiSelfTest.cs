@@ -33,7 +33,7 @@ namespace Geeddi.EditorTools
         [InitializeOnLoadMethod]
         static void Watchdog()
         {
-            if (!SessionState.GetBool(Flag, false)) return;
+            // Always listening, because Play mode can start without reloading the scripts.
             EditorApplication.update += () =>
             {
                 if (!SessionState.GetBool(Flag, false)) return;

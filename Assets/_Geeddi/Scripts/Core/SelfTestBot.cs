@@ -59,10 +59,15 @@ namespace Geeddi
         void FixedUpdate()
         {
             var game = GameManager.I;
-            if (finished || game == null || game.Player == null) return;
+            if (finished) return;
+            elapsed += Time.fixedDeltaTime;
+            if (game == null || game.Player == null)
+            {
+                if (elapsed > 10f) Finish(false, "the level never loaded");
+                return;
+            }
             var player = game.Player;
             Vector2 feet = player.transform.position;
-            elapsed += Time.fixedDeltaTime;
 
             if (float.IsNaN(startX)) startX = feet.x;
             endX = Mathf.Max(endX, feet.x);
@@ -105,14 +110,14 @@ namespace Geeddi
         void Finish(bool pass, string why)
         {
             finished = true;
-            var game = GameManager.I;
             GameInput.RightHeld = false;
             bool ok = pass && errors == 0;
+            var game = GameManager.I;
+            string stats = game == null ? "" : " | lives left " + game.Lives + " | beads " + game.Beads + "/" + game.BeadTotal;
             Debug.Log("GEEDDI-TEST RESULT: " + (ok ? "PASS" : "FAIL") + " (" + why + ")"
                 + " | seconds " + elapsed.ToString("0.0")
                 + " | distance " + (endX - startX).ToString("0.0") + " tiles"
-                + " | lives left " + game.Lives + " | times hurt " + hurts
-                + " | beads " + game.Beads + "/" + game.BeadTotal
+                + stats + " | times hurt " + hurts
                 + " | jumps " + jumps + " | wakes " + wakes
                 + " | top speed " + maxSpeed.ToString("0.00")
                 + " | highest jump " + apex.ToString("0.00")

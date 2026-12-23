@@ -47,11 +47,9 @@ namespace Geeddi.EditorTools
 
             Step("player settings", ApplyPlayerSettings);
             Step("2D URP renderer", CreateRenderPipeline);
-            LevelData level = null;
-            PlayerTuning tuning = null;
-            Step("data assets", () => CreateData(out tuning, out level));
-            Step("Game scene", () => CreateGameScene(tuning, level));
+            Step("data assets", CreateData);
             AssetDatabase.SaveAssets();
+            Step("Game scene", CreateGameScene);
             Step("Android platform", SwitchToAndroid);
             Debug.Log("Geeddi: project set up. Open " + ScenePath + " and press Play.");
         }
@@ -173,9 +171,9 @@ namespace Geeddi.EditorTools
             return asset;
         }
 
-        static void CreateData(out PlayerTuning tuning, out LevelData level)
+        static void CreateData()
         {
-            tuning = LoadOrCreate<PlayerTuning>("PlayerTuning", t => { });
+            LoadOrCreate<PlayerTuning>("PlayerTuning", t => { });
 
             var world = LoadOrCreate<WorldData>("World1_DryPlain", w =>
             {
@@ -212,7 +210,7 @@ namespace Geeddi.EditorTools
                 p.awake = Shapes.Hex("#ffd27a");
             });
 
-            level = LoadOrCreate<LevelData>("Level_1_1", l =>
+            LoadOrCreate<LevelData>("Level_1_1", l =>
             {
                 l.displayName = "First steps";
                 l.world = world;
@@ -238,7 +236,7 @@ namespace Geeddi.EditorTools
 
         // ---------- scene ----------
 
-        static void CreateGameScene(PlayerTuning tuning, LevelData level)
+        static void CreateGameScene()
         {
             if (!File.Exists(ScenePath))
             {
@@ -256,12 +254,51 @@ namespace Geeddi.EditorTools
                 camGo.AddComponent<CameraFollow>();
 
                 var game = new GameObject("Game").AddComponent<GameManager>();
-                game.tuning = tuning;
-                game.levels = level != null ? new[] { level } : new LevelData[0];
-
+                // Opening a new scene can unload assets, so the data is loaded only now.
+                ConnectData(game);
                 EditorSceneManager.SaveScene(scene, ScenePath);
             }
+            else RepairGameScene();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        /// <summary>Fills in missing links to the data assets, and leaves everything else in the scene alone.</summary>
+        static void RepairGameScene()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != ScenePath)
+            {
+                if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                var game = root.GetComponent<GameManager>();
+                if (game == null || !ConnectData(game)) continue;
+                EditorUtility.SetDirty(game);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+        }
+
+        /// <summary>Returns true when something was missing and has been connected.</summary>
+        static bool ConnectData(GameManager game)
+        {
+            bool changed = false;
+            if (game.tuning == null)
+            {
+                game.tuning = AssetDatabase.LoadAssetAtPath<PlayerTuning>(DataDir + "/PlayerTuning.asset");
+                changed = true;
+            }
+            if (game.levels == null || game.levels.Length == 0 || game.levels[0] == null)
+            {
+                var level = AssetDatabase.LoadAssetAtPath<LevelData>(DataDir + "/Level_1_1.asset");
+                if (level == null) throw new Exception("Level_1_1.asset could not be loaded.");
+                game.levels = new[] { level };
+                changed = true;
+            }
+            return changed;
         }
     }
 }
