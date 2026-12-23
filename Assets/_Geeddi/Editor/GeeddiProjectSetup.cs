@@ -64,6 +64,19 @@ namespace Geeddi.EditorTools
             Run();
         }
 
+        /// <summary>Opens the Game scene and presses Play. Also used with -executeMethod.</summary>
+        [MenuItem("Geeddi/Open Game Scene And Play", priority = 1)]
+        public static void OpenAndPlay()
+        {
+            if (!File.Exists(ScenePath)) Run();
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                EditorApplication.isPlaying = true;
+            };
+        }
+
         static void Step(string what, Action action)
         {
             try { action(); }
