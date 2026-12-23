@@ -1,0 +1,69 @@
+name: Build Android test APK
+
+# Builds a test APK in the cloud, so no PC is needed.
+# It needs three repository secrets: UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD.
+# See docs/CLOUD_BUILD.md. Without them the build is skipped, not failed.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '.github/workflows/android.yml'
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Explain a skipped build
+        if: env.UNITY_LICENSE == ''
+        run: echo "::warning::No UNITY_LICENSE secret yet, so the APK build was skipped. See docs/CLOUD_BUILD.md."
+
+      - uses: actions/checkout@v4
+        if: env.UNITY_LICENSE != ''
+
+      - name: Free disk space for the Android build tools
+        if: env.UNITY_LICENSE != ''
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h /
+
+      - uses: actions/cache@v4
+        if: env.UNITY_LICENSE != ''
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-Android-
+
+      - name: Build the APK with Unity
+        if: env.UNITY_LICENSE != ''
+        uses: game-ci/unity-builder@v4
+        with:
+          targetPlatform: Android
+          unityVersion: 6000.7.1f1
+          customImage: unityci/editor:ubuntu-6000.7.1f1-android-4
+          buildMethod: Geeddi.EditorTools.GeeddiCloudBuild.BuildAndroid
+          buildName: Geeddi
+          allowDirtyBuild: true
+
+      - uses: actions/upload-artifact@v4
+        if: env.UNITY_LICENSE != ''
+        with:
+          name: Geeddi-test-apk
+          path: build/Android/**/*.apk
+          if-no-files-found: error

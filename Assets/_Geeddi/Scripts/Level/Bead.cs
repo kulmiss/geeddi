@@ -1,0 +1,40 @@
+using UnityEngine;
+
+namespace Geeddi
+{
+    /// <summary>A bead to collect. It bobs gently.</summary>
+    public class Bead : MonoBehaviour
+    {
+        Vector3 home;
+        float phase;
+
+        public static Bead Create(Transform parent, Vector2 centre)
+        {
+            var go = new GameObject("Bead");
+            go.transform.SetParent(parent, false);
+            go.transform.position = centre;
+            Shapes.Make("Rim", go.transform, Shapes.Circle, Shapes.Hex("#7a1d1a"), Vector2.zero, new Vector2(0.44f, 0.44f), 6);
+            Shapes.Make("Gold", go.transform, Shapes.Circle, Shapes.Hex("#ffcf5c"), Vector2.zero, new Vector2(0.36f, 0.36f), 7);
+            Shapes.Make("Hole", go.transform, Shapes.Circle, Shapes.Hex("#8a2a16"), Vector2.zero, new Vector2(0.13f, 0.13f), 8);
+            var c = go.AddComponent<CircleCollider2D>();
+            c.isTrigger = true;
+            c.radius = 0.4f;
+            var bead = go.AddComponent<Bead>();
+            bead.home = go.transform.position;
+            bead.phase = centre.x * 0.7f;
+            return bead;
+        }
+
+        void Update()
+        {
+            transform.position = home + new Vector3(0f, Mathf.Sin(Time.time * 3f + phase) * 0.06f, 0f);
+        }
+
+        void OnTriggerEnter2D(Collider2D other)
+        {
+            if (other.GetComponent<PlayerController>() == null || GameManager.I == null) return;
+            GameManager.I.CollectBead();
+            Destroy(gameObject);
+        }
+    }
+}
