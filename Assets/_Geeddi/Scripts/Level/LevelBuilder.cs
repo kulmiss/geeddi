@@ -5,8 +5,7 @@ using UnityEngine.Tilemaps;
 namespace Geeddi
 {
     /// <summary>
-    /// Turns the text map of a LevelData into a playable level: a Tilemap for the ground,
-    /// solid boxes to stand on, and the thorns, beads, checkpoints, enemies, painting and exit.
+    /// Turns the text map of a LevelData into a playable level.
     /// Tile (column 0, bottom row) has its bottom-left corner at world position (0, 0).
     /// </summary>
     public class LevelBuilder
@@ -16,10 +15,12 @@ namespace Geeddi
         public Rect Bounds { get; private set; }
         public int BeadCount { get; private set; }
         public readonly List<Painting> Paintings = new List<Painting>();
+        public readonly List<Chaser> Chasers = new List<Chaser>();
 
         string[] rows;
         int width, height;
-        LevelData level;
+        WorldData world;
+        GameDatabase database;
 
         char At(int x, int y)
         {
@@ -28,22 +29,33 @@ namespace Geeddi
             return x < row.Length ? row[x] : '.';
         }
 
-        public void Build(LevelData data)
+        /// <summary>Top of the ground in this column, or NaN over a gap.</summary>
+        public float GroundTop(float worldX)
         {
-            level = data;
+            int x = Mathf.FloorToInt(worldX);
+            if (x < 0) x = 0;
+            for (int y = height - 1; y >= 0; y--)
+                if (At(x, y) == '#') return y + 1;
+            return float.NaN;
+        }
+
+        public void Build(LevelData data, WorldData inWorld, GameDatabase db)
+        {
+            world = inWorld;
+            database = db;
             rows = data.Rows();
             height = rows.Length;
             width = 0;
             for (int i = 0; i < rows.Length; i++) width = Mathf.Max(width, rows[i].Length);
             Bounds = new Rect(0f, 0f, width, Mathf.Max(height, 10));
             PlayerStart = new Vector2(2.5f, 2f);
-
             Root = new GameObject("Level - " + data.displayName).transform;
-            var world = data.world;
-            Color ground = world != null ? world.ground : Color.black;
 
-            BuildTilemap(ground);
+            BuildTilemap();
             BuildSolids();
+            BuildThinPlatforms();
+            BuildMovers();
+            if (world.sea) BuildSea();
 
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
@@ -53,16 +65,26 @@ namespace Geeddi
                 {
                     case 'P': PlayerStart = cell; break;
                     case '^': Hazard.Create(Root, cell, world); break;
+                    case 'v': Hazard.CreateWave(Root, cell, world); break;
                     case 'o': Bead.Create(Root, cell + new Vector2(0f, 0.5f)); BeadCount++; break;
                     case 'C': Checkpoint.Create(Root, cell); break;
                     case 'E': ExitGate.Create(Root, cell); break;
                     case 'S': if (data.enemy != null) PatrolEnemy.Create(Root, cell, data.enemy); break;
-                    case 'W': BuildPainting(x, y, cell); break;
+                    case '1': case '2': case '3': case '4': BuildPainting(At(x, y) - '1', x, cell); break;
+                    case 'Q': Chasers.Add(Chaser.Create(Root, cell.x, DogAfter(x), cell.y)); break;
                 }
             }
         }
 
-        void BuildTilemap(Color ground)
+        float DogAfter(int x)
+        {
+            for (int cx = x; cx < width; cx++)
+            for (int y = 0; y < height; y++)
+                if (At(cx, y) == '3') return cx + 0.5f;
+            return float.MaxValue;
+        }
+
+        void BuildTilemap()
         {
             var gridGo = new GameObject("Grid");
             gridGo.transform.SetParent(Root, false);
@@ -71,16 +93,50 @@ namespace Geeddi
             mapGo.transform.SetParent(gridGo.transform, false);
             var map = mapGo.AddComponent<Tilemap>();
             var renderer = mapGo.AddComponent<TilemapRenderer>();
-            renderer.sortingOrder = 0;
+            renderer.sortingOrder = 1;
+            if (Shapes.Unlit != null) renderer.sharedMaterial = Shapes.Unlit;
 
             var tile = ScriptableObject.CreateInstance<Tile>();
             tile.sprite = Shapes.Square;
-            tile.color = ground;
+            tile.color = world.ground;
             tile.colliderType = Tile.ColliderType.None; // the solid boxes below do the collisions
 
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
-                if (At(x, y) == '#') map.SetTile(new Vector3Int(x, y, 0), tile);
+                if (At(x, y) == '#')
+                {
+                    map.SetTile(new Vector3Int(x, y, 0), tile);
+                    // Continue the ground below the level, so tall screens never show an edge.
+                    if (y == 0) for (int d = 1; d <= 3; d++) map.SetTile(new Vector3Int(x, -d, 0), tile);
+                }
+
+            // The lit edge along the top of every stretch of ground.
+            for (int y = 0; y < height; y++)
+            {
+                int x = 0;
+                while (x < width)
+                {
+                    if (At(x, y) != '#' || At(x, y + 1) == '#') { x++; continue; }
+                    int from = x;
+                    while (x < width && At(x, y) == '#' && At(x, y + 1) != '#') x++;
+                    Strip(from, x, y + 1f);
+                    if (world.style == WorldStyle.Town) Windows(from, x, y);
+                }
+            }
+        }
+
+        void Strip(float x0, float x1, float top)
+        {
+            Shapes.Make("Edge", Root, Shapes.Square, world.rim, new Vector2((x0 + x1) * 0.5f, top - 0.05f), new Vector2(x1 - x0, 0.1f), 2);
+        }
+
+        void Windows(int x0, int x1, int y)
+        {
+            if (y < 1) return;
+            var window = Art.Tile("window", () => new Ink(-6, -20, 6, 0).Arch(-5, 0, 10, 18));
+            for (int x = x0 + 1; x < x1 - 1; x += 3)
+                if ((x * 7 + y) % 5 != 0)
+                    Shapes.Make("Window", Root, window, Shapes.Hex("#ffbf66"), new Vector2(x + 0.5f, y - 0.6f), Vector2.one, 2);
         }
 
         /// <summary>
@@ -91,57 +147,99 @@ namespace Geeddi
         {
             var go = new GameObject("Ground Colliders");
             go.transform.SetParent(Root, false);
-            var open = new Dictionary<long, RectInt>(); // boxes that can still grow upward
-            for (int y = 0; y <= height; y++)
+            // Stretches of the same height become one box each, from the bottom to the top.
+            // Floating blocks are not used in the levels, so this covers everything.
+            int x = 0;
+            while (x < width)
             {
-                var next = new Dictionary<long, RectInt>();
+                float top = GroundTop(x + 0.5f);
+                int from = x;
+                while (x < width && SameTop(GroundTop(x + 0.5f), top)) x++;
+                if (float.IsNaN(top)) continue;
+                AddBox(go, from, -3f, x - from, top + 3f);
+            }
+            AddBox(go, -1f, -10f, 1f, 60f); // so the player cannot walk out of the level on the left
+        }
+
+        static bool SameTop(float a, float b)
+        {
+            return float.IsNaN(a) ? float.IsNaN(b) : a == b;
+        }
+
+        static void AddBox(GameObject go, float x, float y, float w, float h)
+        {
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(w, h);
+            box.offset = new Vector2(x + w * 0.5f, y + h * 0.5f);
+        }
+
+        void BuildThinPlatforms()
+        {
+            foreach (var run in Runs('-'))
+            {
+                var go = new GameObject("Thin Platform");
+                go.transform.SetParent(Root, false);
+                go.transform.position = new Vector3(run.center.x, run.y + 1f, 0f);
+                Shapes.Make("Board", go.transform, Shapes.Square, world.ground, new Vector2(0f, -0.2f), new Vector2(run.width, 0.4f), 1);
+                Shapes.Make("Edge", go.transform, Shapes.Square, world.rim, new Vector2(0f, -0.05f), new Vector2(run.width, 0.1f), 2);
+                var box = go.AddComponent<BoxCollider2D>();
+                box.size = new Vector2(run.width, 0.3f);
+                box.offset = new Vector2(0f, -0.15f);
+                OneWay.Apply(box);
+            }
+        }
+
+        void BuildMovers()
+        {
+            foreach (var run in Runs('m'))
+            {
+                var go = new GameObject("Dhow");
+                go.transform.SetParent(Root, false);
+                Shapes.Make("Sail", go.transform, Art.Get("dhowSail"), Shapes.Hex("#ffdca8"), new Vector2(0f, -0.4f), new Vector2(0.8f, 0.8f), -2);
+                Shapes.Make("Hull", go.transform, Art.Get("dhowHull"), world.ground, new Vector2(0f, -0.4f), new Vector2(0.8f, 0.8f), -1);
+                Shapes.Make("Deck", go.transform, Shapes.Square, world.ground, new Vector2(0f, -0.15f), new Vector2(Motion.PlatformWidth, 0.3f), 1);
+                Shapes.Make("Edge", go.transform, Shapes.Square, world.rim, new Vector2(0f, -0.05f), new Vector2(Motion.PlatformWidth, 0.1f), 2);
+                MovingPlatform.Add(go, run.xMin, run.xMax, Motion.PlatformWidth, run.y + 1f, MovingPlatform.DhowSpeed);
+            }
+        }
+
+        void BuildSea()
+        {
+            Color deep = Color.Lerp(world.mid, world.ground, 0.35f);
+            Shapes.Make("Sea", Root, Shapes.Square, deep, new Vector2(width * 0.5f, -1.2f), new Vector2(width + 40f, 4.6f), 0);
+            Shapes.Make("Surface", Root, Shapes.Square, world.hazardTip, new Vector2(width * 0.5f, 1.08f), new Vector2(width + 40f, 0.07f), 0);
+        }
+
+        /// <summary>Every sideways run of one character.</summary>
+        List<Rect> Runs(char c)
+        {
+            var list = new List<Rect>();
+            for (int y = 0; y < height; y++)
+            {
                 int x = 0;
                 while (x < width)
                 {
-                    if (At(x, y) != '#') { x++; continue; }
-                    int start = x;
-                    while (x < width && At(x, y) == '#') x++;
-                    long key = ((long)start << 32) | (uint)x;
-                    RectInt r;
-                    if (open.TryGetValue(key, out r))
-                    {
-                        r.height += 1;
-                        open.Remove(key);
-                    }
-                    else r = new RectInt(start, y, x - start, 1);
-                    next[key] = r;
+                    if (At(x, y) != c) { x++; continue; }
+                    int from = x;
+                    while (x < width && At(x, y) == c) x++;
+                    list.Add(new Rect(from, y, x - from, 1f));
                 }
-                foreach (var done in open.Values) AddBox(go, done);
-                open = next;
             }
-            // Invisible wall on the left, so the player cannot walk out of the level.
-            var wall = go.AddComponent<BoxCollider2D>();
-            wall.size = new Vector2(1f, 60f);
-            wall.offset = new Vector2(-0.5f, 20f);
+            return list;
         }
 
-        static void AddBox(GameObject go, RectInt r)
+        void BuildPainting(int kind, int x, Vector2 cell)
         {
-            var box = go.AddComponent<BoxCollider2D>();
-            box.size = new Vector2(r.width, r.height);
-            box.offset = new Vector2(r.x + r.width * 0.5f, r.y + r.height * 0.5f);
-        }
-
-        void BuildPainting(int x, int y, Vector2 cell)
-        {
-            if (level.painting == null) return;
-            // The bridge is the first run of '~' to the right of the painting, on any row.
-            int bx0 = -1, bx1 = -1, by = 0;
-            for (int cx = x; cx < width && bx0 < 0; cx++)
-            for (int cy = 0; cy < height; cy++)
-                if (At(cx, cy) == '~') { bx0 = cx; by = cy; break; }
-            if (bx0 >= 0)
+            if (database.paintings == null || kind >= database.paintings.Length || database.paintings[kind] == null) return;
+            var data = database.paintings[kind];
+            var region = new Rect(cell.x, cell.y - 1f, 0f, 0f);
+            if (data.power == PaintingPower.CowBridge || data.power == PaintingPower.HerdPlatform)
             {
-                bx1 = bx0;
-                while (bx1 < width && At(bx1, by) == '~') bx1++;
+                float best = float.MaxValue;
+                foreach (var run in Runs('~'))
+                    if (run.xMin >= x && run.xMin < best) { best = run.xMin; region = run; }
             }
-            var bridge = bx0 >= 0 ? new Rect(bx0, by, bx1 - bx0, 1f) : new Rect(cell.x, cell.y - 1f, 0f, 0f);
-            Paintings.Add(Painting.Create(Root, cell, level.painting, bridge));
+            Paintings.Add(Painting.Create(Root, cell, data, region));
         }
     }
 }

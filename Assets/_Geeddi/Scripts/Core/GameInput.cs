@@ -68,6 +68,12 @@ namespace Geeddi
             return k != null && (k.spaceKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame);
         }
 
+        /// <summary>The Android back button, or Escape on a keyboard.</summary>
+        public static bool BackPressed
+        {
+            get { var k = Keyboard.current; return k != null && k.escapeKey.wasPressedThisFrame; }
+        }
+
         static bool KeyWake()
         {
             var k = Keyboard.current;
@@ -88,10 +94,12 @@ namespace Geeddi
         }
 
         static bool KeyWake() { return Input.GetKeyDown(KeyCode.E); }
+        public static bool BackPressed { get { return Input.GetKeyDown(KeyCode.Escape); } }
 #else
         static float KeyboardAxis() { return 0f; }
         static bool KeyJump() { return false; }
         static bool KeyWake() { return false; }
+        public static bool BackPressed { get { return false; } }
 #endif
     }
 

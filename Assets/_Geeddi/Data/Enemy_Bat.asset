@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e901ae0a58ecc6560c0ed9b1db315942, type: 3}
+  m_Name: Enemy_Bat
+  m_EditorClassIdentifier: Assembly-CSharp::Geeddi.EnemyData
+  displayName: Bat
+  art: bat
+  speed: 2.2
+  patrolTiles: 3
+  size: {x: 0.9, y: 0.5}
+  flies: 1
+  flyHeight: 1.9
+  bobHeight: 0.9
+  body: {r: 0.070588235, g: 0.015686275, b: 0.058823529, a: 1}
+  accent: {r: 1, g: 0.55294118, b: 0.24705882, a: 1}

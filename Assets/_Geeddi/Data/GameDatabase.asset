@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d09f0af5ead5917380811d1b84b6cdc4, type: 3}
+  m_Name: GameDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::Geeddi.GameDatabase
+  tuning: {fileID: 11400000, guid: 49c5cd8e94164bc4baa5f09a52806518, type: 2}
+  worlds:
+  - {fileID: 11400000, guid: 45949db484736b24896545ff0c708594, type: 2}
+  - {fileID: 11400000, guid: 3fc86fe088fe996659f2b6b9969dbcd5, type: 2}
+  - {fileID: 11400000, guid: 33dd76d62999b1a310bd9d9eac5201eb, type: 2}
+  - {fileID: 11400000, guid: 41f8b0f20c36131338e12b25a356305f, type: 2}
+  - {fileID: 11400000, guid: b755520d401766409a0ed91552539faf, type: 2}
+  paintings:
+  - {fileID: 11400000, guid: a27e86cddd5947c49be616015e20451f, type: 2}
+  - {fileID: 11400000, guid: 2074415c8436d60c56c0f6e245a25030, type: 2}
+  - {fileID: 11400000, guid: 7225f28c6524fdbaa2d1a081cb9502dd, type: 2}
+  - {fileID: 11400000, guid: 00389c5c1b0493aa57d8ad48a6bff445, type: 2}

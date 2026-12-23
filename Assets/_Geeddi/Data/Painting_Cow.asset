@@ -17,7 +17,7 @@ MonoBehaviour:
   awakeSeconds: 8
   warningSeconds: 1.6
   wakeRadius: 2.5
-  hintKey: hint.cow
-  rock: {r: 0.8745098, g: 0.627451, b: 0.3882353, a: 1}
-  paint: {r: 0.56078434, g: 0.14117648, b: 0.09411765, a: 1}
-  awake: {r: 1, g: 0.8235294, b: 0.47843137, a: 1}
+  hintKey: Tap Wake to bring the cow to life
+  rock: {r: 0.8745098, g: 0.62745098, b: 0.38823529, a: 1}
+  paint: {r: 0.56078431, g: 0.14117647, b: 0.094117647, a: 1}
+  awake: {r: 1, g: 0.82352941, b: 0.47843137, a: 1}

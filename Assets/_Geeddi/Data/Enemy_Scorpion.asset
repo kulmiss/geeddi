@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: Enemy_Scorpion
   m_EditorClassIdentifier: Assembly-CSharp::Geeddi.EnemyData
   displayName: Scorpion
+  art: scorpion
   speed: 1.4
   patrolTiles: 3
-  size: {x: 0.9, y: 0.45}
+  size: {x: 0.8, y: 0.4}
   flies: 0
-  flyHeight: 2
-  bobHeight: 0.9
+  flyHeight: 0
+  bobHeight: 0
   body: {r: 0.08627451, g: 0.023529412, b: 0.12156863, a: 1}
-  accent: {r: 1, g: 0.5529412, b: 0.24705882, a: 1}
+  accent: {r: 1, g: 0.55294118, b: 0.24705882, a: 1}

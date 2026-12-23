@@ -257,10 +257,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f0b23ba82c8b582bb6093f7d5722cd2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Geeddi.GameManager
-  tuning: {fileID: 11400000, guid: 49c5cd8e94164bc4baa5f09a52806518, type: 2}
-  levels:
-  - {fileID: 11400000, guid: f0b5a863b540d344091b00ee26fef76c, type: 2}
-  levelIndex: 0
+  database: {fileID: 11400000, guid: 808c1118f68286f282917d69b10c9a7d, type: 2}
 --- !u!4 &1344627530
 Transform:
   m_ObjectHideFlags: 0

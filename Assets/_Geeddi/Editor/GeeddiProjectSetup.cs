@@ -10,9 +10,9 @@ namespace Geeddi.EditorTools
 {
     /// <summary>
     /// Sets the whole project up from code, so nothing has to be clicked together by hand:
-    /// Android settings, the 2D URP renderer, the data assets and the Game scene.
-    /// It runs by itself the first time the project opens. Run it again any time from the menu
-    /// Geeddi > Set Up Project. It never overwrites data assets that already exist.
+    /// Android settings, the 2D URP renderer and the Game scene.
+    /// It runs by itself if the Game scene is missing. Run it again any time from the menu
+    /// Geeddi > Set Up Project. Levels, worlds and enemies are assets in Assets/_Geeddi/Data.
     /// </summary>
     public static class GeeddiProjectSetup
     {
@@ -42,24 +42,13 @@ namespace Geeddi.EditorTools
         public static void Run()
         {
             Directory.CreateDirectory(SettingsDir);
-            Directory.CreateDirectory(DataDir);
             Directory.CreateDirectory(Root + "/Scenes");
 
             Step("player settings", ApplyPlayerSettings);
             Step("2D URP renderer", CreateRenderPipeline);
-            Step("data assets", CreateData);
-            AssetDatabase.SaveAssets();
             Step("Game scene", CreateGameScene);
             Step("Android platform", SwitchToAndroid);
             Debug.Log("Geeddi: project set up. Open " + ScenePath + " and press Play.");
-        }
-
-        [MenuItem("Geeddi/Rebuild Default Data (overwrites)", priority = 20)]
-        public static void RebuildData()
-        {
-            foreach (var name in new[] { "PlayerTuning", "World1_DryPlain", "Enemy_Scorpion", "Painting_Cow", "Level_1_1" })
-                AssetDatabase.DeleteAsset(DataDir + "/" + name + ".asset");
-            Run();
         }
 
         /// <summary>Opens the Game scene and presses Play. Also used with -executeMethod.</summary>
@@ -100,6 +89,12 @@ namespace Geeddi.EditorTools
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetManagedStrippingLevel(android, ManagedStrippingLevel.Medium);
+            PlayerSettings.runInBackground = false;
+#if UNITY_2021_2_OR_NEWER
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Art/icon.png");
+            if (icon != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+#endif
             EditorSettings.defaultBehaviorMode = EditorBehaviorMode.Mode2D;
         }
 
@@ -158,82 +153,6 @@ namespace Geeddi.EditorTools
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
         }
 
-        // ---------- data ----------
-
-        static T LoadOrCreate<T>(string name, Action<T> fill) where T : ScriptableObject
-        {
-            string path = DataDir + "/" + name + ".asset";
-            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (asset != null) return asset;
-            asset = ScriptableObject.CreateInstance<T>();
-            fill(asset);
-            AssetDatabase.CreateAsset(asset, path);
-            return asset;
-        }
-
-        static void CreateData()
-        {
-            LoadOrCreate<PlayerTuning>("PlayerTuning", t => { });
-
-            var world = LoadOrCreate<WorldData>("World1_DryPlain", w =>
-            {
-                w.displayName = "Dry Plain";
-                w.sky = new[] { Shapes.Hex("#2b1247"), Shapes.Hex("#8c3a6b"), Shapes.Hex("#ff8d3f"), Shapes.Hex("#ffe0b0") };
-                w.sun = Shapes.Hex("#fff0c9");
-                w.showSun = true;
-                w.ground = Shapes.Hex("#16061f");
-                w.hazard = Shapes.Hex("#16061f");
-                w.hazardTip = Shapes.Hex("#ff6a3a");
-            });
-
-            var scorpion = LoadOrCreate<EnemyData>("Enemy_Scorpion", e =>
-            {
-                e.displayName = "Scorpion";
-                e.speed = 1.4f;
-                e.patrolTiles = 3f;
-                e.size = new Vector2(0.9f, 0.45f);
-                e.flies = false;
-                e.body = Shapes.Hex("#16061f");
-                e.accent = Shapes.Hex("#ff8d3f");
-            });
-
-            var cow = LoadOrCreate<PaintingData>("Painting_Cow", p =>
-            {
-                p.displayName = "Cow";
-                p.power = PaintingPower.CowBridge;
-                p.awakeSeconds = 8f;
-                p.warningSeconds = 1.6f;
-                p.wakeRadius = 2.5f;
-                p.hintKey = "hint.cow";
-                p.rock = Shapes.Hex("#dfa063");
-                p.paint = Shapes.Hex("#8f2418");
-                p.awake = Shapes.Hex("#ffd27a");
-            });
-
-            LoadOrCreate<LevelData>("Level_1_1", l =>
-            {
-                l.displayName = "First steps";
-                l.world = world;
-                l.enemy = scorpion;
-                l.painting = cow;
-                l.map = string.Join("\n", new[]
-                {
-                "....................................................................................................................",
-                "....................................................................................................................",
-                "....................................................................................................................",
-                "....................................................................................................................",
-                "....................................................................................................................",
-                "....................................................................................................................",
-                "................oo...............oo...ooo.......oo...oo...................................................oo........",
-                "...............o..o....oo..................................o.o.o....o......o.....................o.o.o..............",
-                "..............................o.####....................................................o.o.o.......................",
-                "...P....ooo.....^^...........#######........C...^^.o.^^......S.........oo.......C...W..............S......^^....E...",
-                "#######################..#############...##########################...####...##########~~~~~~~######################",
-                "#######################..#############...##########################...####...##########.......######################",
-                });
-            });
-        }
-
         // ---------- scene ----------
 
         static void CreateGameScene()
@@ -282,23 +201,13 @@ namespace Geeddi.EditorTools
             }
         }
 
-        /// <summary>Returns true when something was missing and has been connected.</summary>
+        /// <summary>Returns true when the database was missing and has been connected.</summary>
         static bool ConnectData(GameManager game)
         {
-            bool changed = false;
-            if (game.tuning == null)
-            {
-                game.tuning = AssetDatabase.LoadAssetAtPath<PlayerTuning>(DataDir + "/PlayerTuning.asset");
-                changed = true;
-            }
-            if (game.levels == null || game.levels.Length == 0 || game.levels[0] == null)
-            {
-                var level = AssetDatabase.LoadAssetAtPath<LevelData>(DataDir + "/Level_1_1.asset");
-                if (level == null) throw new Exception("Level_1_1.asset could not be loaded.");
-                game.levels = new[] { level };
-                changed = true;
-            }
-            return changed;
+            if (game.database != null) return false;
+            game.database = AssetDatabase.LoadAssetAtPath<GameDatabase>(DataDir + "/GameDatabase.asset");
+            if (game.database == null) throw new Exception("GameDatabase.asset could not be loaded.");
+            return true;
         }
     }
 }

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e901ae0a58ecc6560c0ed9b1db315942, type: 3}
+  m_Name: Enemy_Crab
+  m_EditorClassIdentifier: Assembly-CSharp::Geeddi.EnemyData
+  displayName: Crab
+  art: crab
+  speed: 2
+  patrolTiles: 3
+  size: {x: 1, y: 0.55}
+  flies: 0
+  flyHeight: 0
+  bobHeight: 0
+  body: {r: 0.08627451, g: 0.023529412, b: 0.12156863, a: 1}
+  accent: {r: 1, g: 0.55294118, b: 0.24705882, a: 1}

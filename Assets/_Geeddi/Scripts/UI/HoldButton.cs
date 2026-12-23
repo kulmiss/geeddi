@@ -12,9 +12,9 @@ namespace Geeddi
     public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         public Action onDown, onUp;
-        public Color normal = new Color(1f, 0.94f, 0.8f, 0.28f);
-        public Color pressed = new Color(1f, 0.94f, 0.8f, 0.6f);
-        public Color ready = new Color(1f, 0.81f, 0.36f, 0.75f);
+        public Color normal = new Color(1f, 0.94f, 0.8f, 0.42f);
+        public Color pressed = new Color(1f, 0.94f, 0.8f, 0.8f);
+        public Color ready = new Color(1f, 0.81f, 0.36f, 0.95f);
 
         Image image;
         bool held, isReady;

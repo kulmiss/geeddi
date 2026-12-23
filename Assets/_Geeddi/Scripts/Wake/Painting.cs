@@ -5,71 +5,105 @@ namespace Geeddi
     /// <summary>
     /// A cave painting on a rock. When the player stands close and presses Wake, it comes alive
     /// for a few seconds, blinks as a warning, then goes back to the wall.
-    /// The cow becomes a bridge. Other powers are added world by world.
+    ///   Cow: becomes a bridge.        Antelope: runs beside her and she jumps twice as high.
+    ///   Dog: chases Qori Ismaris off. Herd: carries her across a wide gap.
     /// </summary>
     public class Painting : MonoBehaviour
     {
+        public const float HighJump = 1.42f;
+
         public PaintingData data;
         public bool IsAwake { get { return timeLeft > 0f; } }
+        public float TimeLeft { get { return timeLeft; } }
 
-        SpriteRenderer[] wallArt;
-        GameObject alive;         // what appears when the painting wakes
+        SpriteRenderer wallArt, ring;
+        GameObject alive;
         SpriteRenderer[] aliveArt;
-        float timeLeft;
+        MovingPlatform herd;
+        float timeLeft, dogX;
 
-        public static Painting Create(Transform parent, Vector2 bottomCentre, PaintingData data, Rect bridge)
+        public static Painting Create(Transform parent, Vector2 bottomCentre, PaintingData data, Rect region)
         {
             var go = new GameObject("Painting - " + data.displayName);
             go.transform.SetParent(parent, false);
             go.transform.position = bottomCentre;
-
-            // The rock and the painted cow on it.
-            Shapes.Make("Rock", go.transform, Shapes.Circle, data.rock, new Vector2(0f, 1.3f), new Vector2(4.2f, 3.6f), -3);
-            var art = new GameObject("Wall Art");
-            art.transform.SetParent(go.transform, false);
-            art.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-            DrawCow(art.transform, data.paint, -2, 1f);
-
             var p = go.AddComponent<Painting>();
             p.data = data;
-            p.wallArt = art.GetComponentsInChildren<SpriteRenderer>();
 
-            // The living version.
+            string art = ArtName(data.power);
+            Shapes.Make("Rock", go.transform, Art.Get("rock"), Color.Lerp(data.rock, Color.black, 0.65f), Vector2.zero, Vector2.one, -6);
+            Shapes.Make("Face", go.transform, Art.Get("rockFace"), data.rock, Vector2.zero, Vector2.one, -5);
+            p.ring = Shapes.Make("Ring", go.transform, Shapes.Glow, new Color(1f, 0.94f, 0.79f, 0f), new Vector2(0f, 1.8f), new Vector2(5.6f, 4.6f), -4);
+            // The drawings have their back at y = 0, so they are lifted onto the rock face.
+            p.wallArt = Shapes.Make("Art", go.transform, Art.Get(art), data.paint, new Vector2(-1.3f, 1.95f), new Vector2(0.95f, 0.95f), -3);
+
             p.alive = new GameObject("Alive");
             p.alive.transform.SetParent(parent, false);
-            if (data.power == PaintingPower.CowBridge && bridge.width > 0f)
-            {
-                p.alive.transform.position = new Vector3(bridge.center.x, bridge.yMax, 0f);
-                float w = bridge.width + 0.2f;
-                Shapes.Make("Back", p.alive.transform, Shapes.Square, data.awake, new Vector2(0f, -0.22f), new Vector2(w, 0.44f), 2);
-                Shapes.Make("Shine", p.alive.transform, Shapes.Square, Shapes.Hex("#fff7e0"), new Vector2(0f, -0.04f), new Vector2(w, 0.08f), 3);
-                Shapes.Make("Head", p.alive.transform, Shapes.Circle, data.awake, new Vector2(w * 0.5f + 0.2f, 0.1f), new Vector2(0.7f, 0.6f), 2);
-                Shapes.Make("LegA", p.alive.transform, Shapes.Square, data.awake, new Vector2(-w * 0.4f, -0.9f), new Vector2(0.22f, 1.0f), 1);
-                Shapes.Make("LegB", p.alive.transform, Shapes.Square, data.awake, new Vector2(w * 0.4f, -0.9f), new Vector2(0.22f, 1.0f), 1);
-                var box = p.alive.AddComponent<BoxCollider2D>();
-                box.size = new Vector2(w, 0.44f);
-                box.offset = new Vector2(0f, -0.22f);
-            }
+            p.BuildAlive(region);
             p.aliveArt = p.alive.GetComponentsInChildren<SpriteRenderer>();
             p.alive.SetActive(false);
             return p;
         }
 
-        static void DrawCow(Transform parent, Color c, int order, float s)
+        static string ArtName(PaintingPower power)
         {
-            Shapes.Make("Body", parent, Shapes.Circle, c, new Vector2(0f, 0f), new Vector2(1.5f * s, 0.7f * s), order);
-            Shapes.Make("Head", parent, Shapes.Circle, c, new Vector2(0.85f * s, 0.2f * s), new Vector2(0.45f * s, 0.4f * s), order);
-            Shapes.Make("HornA", parent, Shapes.Triangle, c, new Vector2(0.78f * s, 0.52f * s), new Vector2(0.1f * s, 0.34f * s), order);
-            Shapes.Make("HornB", parent, Shapes.Triangle, c, new Vector2(0.96f * s, 0.52f * s), new Vector2(0.1f * s, 0.34f * s), order);
-            Shapes.Make("LegA", parent, Shapes.Square, c, new Vector2(-0.5f * s, -0.5f * s), new Vector2(0.12f * s, 0.6f * s), order);
-            Shapes.Make("LegB", parent, Shapes.Square, c, new Vector2(0.5f * s, -0.5f * s), new Vector2(0.12f * s, 0.6f * s), order);
+            switch (power)
+            {
+                case PaintingPower.AntelopeHighJump: return "antelope1";
+                case PaintingPower.DogDistract: return "dog1";
+                default: return "cow";
+            }
         }
 
-        /// <summary>True when the player is close enough and the painting is asleep.</summary>
+        void BuildAlive(Rect region)
+        {
+            var t = alive.transform;
+            Color light = Shapes.Hex("#fff7e0"), red = Shapes.Hex("#c43a22");
+            switch (data.power)
+            {
+                case PaintingPower.CowBridge:
+                {
+                    if (region.width <= 0f) return;
+                    t.position = new Vector3(region.xMin, region.yMax, 0f);
+                    int length = Mathf.RoundToInt(region.width * Ink.PixelsPerUnit);
+                    Shapes.Make("Cow", t, Art.Cow(length, false), data.awake, Vector2.zero, Vector2.one, 6);
+                    Shapes.Make("Stripes", t, Art.Cow(length, true), red, Vector2.zero, Vector2.one, 7);
+                    Shapes.Make("Back", t, Shapes.Square, light, new Vector2(region.width * 0.5f, -0.05f), new Vector2(region.width, 0.1f), 7);
+                    var box = alive.AddComponent<BoxCollider2D>();
+                    box.size = new Vector2(region.width + 0.2f, 0.4f);
+                    box.offset = new Vector2(region.width * 0.5f, -0.2f);
+                    break;
+                }
+                case PaintingPower.HerdPlatform:
+                {
+                    if (region.width <= 0f) return;
+                    float w = Motion.HerdWidth;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float x = -w * 0.5f + i * w * 0.5f;
+                        Color c = i == 0 ? Shapes.Hex("#f2b765") : data.awake;
+                        Shapes.Make("Cow", t, Art.Cow(62, false), c, new Vector2(x, 0f), Vector2.one, 6 - i);
+                        Shapes.Make("Stripes", t, Art.Cow(62, true), red, new Vector2(x, 0f), Vector2.one, 7);
+                    }
+                    Shapes.Make("Back", t, Shapes.Square, light, new Vector2(0f, -0.05f), new Vector2(w, 0.1f), 7);
+                    herd = MovingPlatform.Add(alive, region.xMin, region.xMax, w, region.yMax, MovingPlatform.HerdSpeed);
+                    break;
+                }
+                case PaintingPower.AntelopeHighJump:
+                    Flipbook.Add(Shapes.Make("Antelope", t, Art.Get("antelope1"), data.awake, new Vector2(-0.9f, 0f), new Vector2(0.9f, 0.9f), 6), "antelope", 10f);
+                    break;
+                case PaintingPower.DogDistract:
+                    Flipbook.Add(Shapes.Make("Dog", t, Art.Get("dog1"), data.awake, new Vector2(-1f, 0f), Vector2.one, 16), "dog", 14f);
+                    break;
+            }
+        }
+
+        /// <summary>True when the player is close enough and the painting is asleep and useful.</summary>
         public bool CanWake(Vector2 playerFeet)
         {
-            return !IsAwake && Mathf.Abs(playerFeet.x - transform.position.x) < data.wakeRadius
-                           && Mathf.Abs(playerFeet.y - transform.position.y) < 4f;
+            if (IsAwake || Mathf.Abs(playerFeet.x - transform.position.x) >= data.wakeRadius
+                || Mathf.Abs(playerFeet.y - transform.position.y) >= 4f) return false;
+            return data.power != PaintingPower.DogDistract || (GameManager.I != null && GameManager.I.Hunted);
         }
 
         public void Wake(PlayerController player)
@@ -77,8 +111,15 @@ namespace Geeddi
             timeLeft = data.awakeSeconds;
             alive.SetActive(true);
             SetAlpha(wallArt, 0.22f);
-            SetAlpha(aliveArt, 1f);
-            if (data.power == PaintingPower.AntelopeHighJump && player != null) player.jumpBoost = 1.42f;
+            for (int i = 0; i < aliveArt.Length; i++) SetAlpha(aliveArt[i], 1f);
+            Sound.Play("wake");
+            if (data.power == PaintingPower.AntelopeHighJump) player.jumpBoost = HighJump;
+            if (data.power == PaintingPower.HerdPlatform && herd != null) herd.Restart(GameManager.I.LevelTime);
+            if (data.power == PaintingPower.DogDistract)
+            {
+                dogX = transform.position.x;
+                GameManager.I.DistractHunters();
+            }
         }
 
         /// <summary>Sends the painting back to the wall at once. Used when the player is hurt.</summary>
@@ -92,23 +133,49 @@ namespace Geeddi
                 GameManager.I.Player.jumpBoost = 1f;
         }
 
-        void Update()
+        void FixedUpdate()
         {
             if (timeLeft <= 0f) return;
-            timeLeft -= Time.deltaTime;
-            if (timeLeft <= 0f) { Sleep(); return; }
-            if (timeLeft < data.warningSeconds)
-                SetAlpha(aliveArt, 0.45f + 0.4f * Mathf.Sin(timeLeft * 16f));
+            timeLeft -= Time.fixedDeltaTime;
+            if (timeLeft <= 0f) Sleep();
         }
 
-        static void SetAlpha(SpriteRenderer[] list, float a)
+        void Update()
         {
-            for (int i = 0; i < list.Length; i++)
+            var game = GameManager.I;
+            if (game == null || game.Player == null) return;
+            Vector2 feet = game.Player.transform.position;
+
+            float shine = CanWake(feet) ? 0.55f + 0.25f * Mathf.Sin(Time.time * 5f) : 0f;
+            SetAlpha(ring, Mathf.MoveTowards(ring.color.a, shine, Time.deltaTime * 3f));
+            if (!IsAwake) return;
+
+            float a = timeLeft < data.warningSeconds ? 0.55f + 0.4f * Mathf.Sin(timeLeft * 16f) : 1f;
+            for (int i = 0; i < aliveArt.Length; i++) SetAlpha(aliveArt[i], a);
+
+            if (data.power == PaintingPower.AntelopeHighJump)
             {
-                Color c = list[i].color;
-                c.a = a;
-                list[i].color = c;
+                int dir = game.Player.Facing;
+                Vector3 want = new Vector3(feet.x - dir * 1.9f, feet.y + 1.25f, 0f);
+                alive.transform.position = timeLeft > data.awakeSeconds - 0.1f ? want
+                    : Vector3.Lerp(alive.transform.position, want, 1f - Mathf.Exp(-10f * Time.deltaTime));
+                alive.transform.localScale = new Vector3(dir, 1f, 1f);
             }
+            else if (data.power == PaintingPower.DogDistract)
+            {
+                dogX -= 7.8f * Time.deltaTime;
+                float ground = game.GroundTop(dogX);
+                float y = float.IsNaN(ground) ? alive.transform.position.y : ground + 1.25f;
+                alive.transform.position = new Vector3(dogX, y, 0f);
+                alive.transform.localScale = new Vector3(-1f, 1f, 1f);
+            }
+        }
+
+        static void SetAlpha(SpriteRenderer r, float a)
+        {
+            Color c = r.color;
+            c.a = a;
+            r.color = c;
         }
     }
 }

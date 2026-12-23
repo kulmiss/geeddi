@@ -29,6 +29,91 @@ namespace Geeddi
             }
         }
 
+        static Material unlit;
+
+        /// <summary>A plain material that ignores 2D lights, so the art looks the same on every phone.</summary>
+        public static Material Unlit
+        {
+            get
+            {
+                if (unlit == null)
+                {
+                    var shader = Shader.Find("Sprites/Default");
+                    if (shader != null) unlit = new Material(shader);
+                }
+                return unlit;
+            }
+        }
+
+        static Sprite glow, darkness, rounded;
+
+        /// <summary>A soft round light, brightest in the middle.</summary>
+        public static Sprite Glow
+        {
+            get
+            {
+                if (glow == null) glow = Radial("Glow", d => Mathf.Pow(Mathf.Clamp01(1f - d), 2f));
+                return glow;
+            }
+        }
+
+        /// <summary>Darkness with a clear hole in the middle. The clear part is 13% of the width across.</summary>
+        public static Sprite Darkness
+        {
+            get
+            {
+                if (darkness == null) darkness = Radial("Darkness", d => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.13f, 0.38f, d)));
+                return darkness;
+            }
+        }
+
+        static Sprite Radial(string name, System.Func<float, float> alpha)
+        {
+            const int n = 128;
+            var tex = NewTexture(n, n, FilterMode.Bilinear);
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(alpha(Mathf.Sqrt(dx * dx + dy * dy))) * 255f));
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            var s = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+            s.name = name;
+            return s;
+        }
+
+        /// <summary>A rounded box for buttons and panels. Use it with Image.Type.Sliced.</summary>
+        public static Sprite Rounded
+        {
+            get
+            {
+                if (rounded == null)
+                {
+                    const int n = 64;
+                    const float r = 22f;
+                    var tex = NewTexture(n, n, FilterMode.Bilinear);
+                    var px = new Color32[n * n];
+                    for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float dx = Mathf.Max(0f, Mathf.Abs(x + 0.5f - n * 0.5f) - (n * 0.5f - r));
+                        float dy = Mathf.Max(0f, Mathf.Abs(y + 0.5f - n * 0.5f) - (n * 0.5f - r));
+                        float a = Mathf.Clamp01(r - Mathf.Sqrt(dx * dx + dy * dy));
+                        px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                    tex.SetPixels32(px);
+                    tex.Apply(false, true);
+                    rounded = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0,
+                        SpriteMeshType.FullRect, new Vector4(24, 24, 24, 24));
+                    rounded.name = "Rounded";
+                }
+                return rounded;
+            }
+        }
+
         public static Sprite Circle
         {
             get
@@ -142,6 +227,7 @@ namespace Geeddi
             sr.sprite = sprite;
             sr.color = color;
             sr.sortingOrder = order;
+            if (Unlit != null) sr.sharedMaterial = Unlit;
             return sr;
         }
 

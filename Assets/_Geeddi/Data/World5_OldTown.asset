@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4213f2b5abcc5a0d3b4554aaba0a6d8, type: 3}
+  m_Name: World5_OldTown
+  m_EditorClassIdentifier: Assembly-CSharp::Geeddi.WorldData
+  displayName: Old Town
+  danger: Rooftop gaps
+  enemy: Crows, then Qori Ismaris
+  power: All powers together
+  style: 4
+  sky:
+  - {r: 0.21960784, g: 0.094117647, b: 0.34509804, a: 1}
+  - {r: 0.65882353, g: 0.22745098, b: 0.36078431, a: 1}
+  - {r: 0.94901961, g: 0.48627451, b: 0.2627451, a: 1}
+  - {r: 1, g: 0.83529412, b: 0.54901961, a: 1}
+  sun: {r: 1, g: 0.94117647, b: 0.78823529, a: 1}
+  showSun: 1
+  far: {r: 0.56078431, g: 0.22745098, b: 0.38431373, a: 1}
+  mid: {r: 0.36470588, g: 0.14509804, b: 0.34901961, a: 1}
+  near: {r: 0.23529412, g: 0.090196078, b: 0.28235294, a: 1}
+  ground: {r: 0.11372549, g: 0.039215686, b: 0.17254902, a: 1}
+  rim: {r: 1, g: 0.69019608, b: 0.30980392, a: 1}
+  hazard: {r: 0.08627451, g: 0.023529412, b: 0.12156863, a: 1}
+  hazardTip: {r: 1, g: 0.41568627, b: 0.22745098, a: 1}
+  dark: 0
+  sea: 0
+  levels:
+  - {fileID: 11400000, guid: 6f8b4f86bd895817b8e8c3ae63a1832a, type: 2}
+  - {fileID: 11400000, guid: e4ec10d73cf0eb0750ce20b71185b82e, type: 2}
+  - {fileID: 11400000, guid: b405aa6df95f53270afc966fdf747f48, type: 2}

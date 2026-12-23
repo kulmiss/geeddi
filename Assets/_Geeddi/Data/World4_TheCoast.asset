@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4213f2b5abcc5a0d3b4554aaba0a6d8, type: 3}
+  m_Name: World4_TheCoast
+  m_EditorClassIdentifier: Assembly-CSharp::Geeddi.WorldData
+  displayName: The Coast
+  danger: Waves
+  enemy: Crabs
+  power: Cattle herd carries you
+  style: 3
+  sky:
+  - {r: 0.29411765, g: 0.12941176, b: 0.40784314, a: 1}
+  - {r: 0.82352941, g: 0.32156863, b: 0.35294118, a: 1}
+  - {r: 1, g: 0.61960784, b: 0.36862745, a: 1}
+  - {r: 1, g: 0.89019608, b: 0.70588235, a: 1}
+  sun: {r: 1, g: 0.94117647, b: 0.78823529, a: 1}
+  showSun: 1
+  far: {r: 0.70196078, g: 0.30196078, b: 0.40784314, a: 1}
+  mid: {r: 0.48235294, g: 0.20392157, b: 0.40784314, a: 1}
+  near: {r: 0.3254902, g: 0.1372549, b: 0.3372549, a: 1}
+  ground: {r: 0.14117647, g: 0.054901961, b: 0.2, a: 1}
+  rim: {r: 1, g: 0.70588235, b: 0.41568627, a: 1}
+  hazard: {r: 0.08627451, g: 0.023529412, b: 0.12156863, a: 1}
+  hazardTip: {r: 1, g: 0.78823529, b: 0.54117647, a: 1}
+  dark: 0
+  sea: 1
+  levels:
+  - {fileID: 11400000, guid: 3076ce51af61521c37dbaedf9aa9596b, type: 2}
+  - {fileID: 11400000, guid: 6e18a4f10f536e1aa8c453ccdd6ba859, type: 2}
+  - {fileID: 11400000, guid: cfba6f2cd924612b501638bdeda7b04f, type: 2}

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4213f2b5abcc5a0d3b4554aaba0a6d8, type: 3}
+  m_Name: World3_HyenaNight
+  m_EditorClassIdentifier: Assembly-CSharp::Geeddi.WorldData
+  displayName: Hyena Night
+  danger: Moonlit chases
+  enemy: Qori Ismaris
+  power: Dog distracts him
+  style: 2
+  sky:
+  - {r: 0.082352941, g: 0.062745098, b: 0.23529412, a: 1}
+  - {r: 0.2, g: 0.14901961, b: 0.37254902, a: 1}
+  - {r: 0.41568627, g: 0.29019608, b: 0.5254902, a: 1}
+  - {r: 0.7254902, g: 0.54117647, b: 0.62745098, a: 1}
+  sun: {r: 0.99215686, g: 0.94117647, b: 0.82352941, a: 1}
+  showSun: 1
+  far: {r: 0.30196078, g: 0.22745098, b: 0.45490196, a: 1}
+  mid: {r: 0.2, g: 0.14509804, b: 0.35294118, a: 1}
+  near: {r: 0.13333333, g: 0.090196078, b: 0.26666667, a: 1}
+  ground: {r: 0.058823529, g: 0.031372549, b: 0.1372549, a: 1}
+  rim: {r: 0.7254902, g: 0.60392157, b: 0.81568627, a: 1}
+  hazard: {r: 0.043137255, g: 0.019607843, b: 0.098039216, a: 1}
+  hazardTip: {r: 0.77254902, g: 0.54117647, b: 0.84705882, a: 1}
+  dark: 0
+  sea: 0
+  levels:
+  - {fileID: 11400000, guid: 4cab3c1c61711a7d0f117a721cb124f8, type: 2}
+  - {fileID: 11400000, guid: 394d20f2bac64dfee2977dc0d3e404ef, type: 2}
+  - {fileID: 11400000, guid: 237e80aa38834c209fed24e63e9c5302, type: 2}

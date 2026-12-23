@@ -4,7 +4,7 @@ namespace Geeddi
 {
     /// <summary>
     /// Follows the player smoothly, looks a little ahead of her, and never shows past the level edges.
-    /// It also keeps the sky sprite stretched over the whole screen.
+    /// In the menus there is no player, and the camera drifts slowly instead.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class CameraFollow : MonoBehaviour
@@ -15,57 +15,64 @@ namespace Geeddi
         public float smooth = 3.2f;
 
         Camera cam;
+        Backdrop backdrop;
         Rect bounds;
-        Transform sky, sun;
+        float shake, drift;
+        Vector3 center;
 
-        void Awake() { cam = GetComponent<Camera>(); }
-
-        public void Setup(PlayerController player, Rect levelBounds, WorldData world)
+        void Prepare()
         {
             if (cam == null) cam = GetComponent<Camera>();
-            target = player;
-            bounds = levelBounds;
+            backdrop = GetComponent<Backdrop>();
+            if (backdrop == null) backdrop = gameObject.AddComponent<Backdrop>();
             cam.orthographic = true;
             cam.orthographicSize = 5f;
             cam.clearFlags = CameraClearFlags.SolidColor;
+        }
 
-            if (sky != null) Destroy(sky.gameObject);
-            if (sun != null) Destroy(sun.gameObject);
-            sky = null;
-            sun = null;
-            if (world != null && world.sky != null && world.sky.Length > 0)
-            {
-                cam.backgroundColor = world.sky[world.sky.Length - 1];
-                var grad = Shapes.Gradient(world.sky, world.sky.Length == 4 ? new[] { 0f, 0.42f, 0.76f, 1f } : null);
-                sky = Shapes.Make("Sky", transform, grad, Color.white, Vector2.zero, Vector2.one, -100).transform;
-                sky.localPosition = new Vector3(0f, 0f, 20f);
-                if (world.showSun)
-                {
-                    sun = Shapes.Make("Sun", transform, Shapes.Circle, world.sun, Vector2.zero, new Vector2(3.6f, 3.6f), -99).transform;
-                    sun.localPosition = new Vector3(0f, 0f, 19f);
-                }
-            }
+        public void Setup(PlayerController player, Rect levelBounds, WorldData world)
+        {
+            Prepare();
+            target = player;
+            bounds = levelBounds;
+            backdrop.Show(world);
             Snap();
+        }
+
+        /// <summary>Shows a still or slowly drifting picture, for menus and story scenes.</summary>
+        public void ShowPicture(WorldData world, Vector2 middle, float driftSpeed)
+        {
+            Prepare();
+            target = null;
+            drift = driftSpeed;
+            shake = 0f;
+            center = new Vector3(middle.x, middle.y, -10f);
+            transform.position = center;
+            backdrop.Show(world);
         }
 
         /// <summary>Jumps straight to the player, without smoothing.</summary>
         public void Snap()
         {
-            if (target == null) return;
-            Vector3 p = Wanted();
-            transform.position = new Vector3(p.x, p.y, -10f);
-            FitSky();
+            if (target != null) transform.position = center = Wanted();
         }
+
+        public void Shake() { shake = 0.3f; }
 
         void LateUpdate()
         {
-            if (target == null) return;
+            if (target == null)
+            {
+                center.x += drift * Time.unscaledDeltaTime;
+                transform.position = center;
+                return;
+            }
             Vector3 want = Wanted();
-            Vector3 now = transform.position;
-            float far = Mathf.Abs(want.x - now.x) > 15f ? 12f : smooth;
-            float k = 1f - Mathf.Exp(-far * Time.deltaTime);
-            transform.position = new Vector3(Mathf.Lerp(now.x, want.x, k), Mathf.Lerp(now.y, want.y, k), -10f);
-            FitSky();
+            float rate = Mathf.Abs(want.x - center.x) > 15f ? 12f : smooth;
+            center = Vector3.Lerp(center, want, 1f - Mathf.Exp(-rate * Time.deltaTime));
+            shake -= Time.deltaTime;
+            float push = shake > 0f ? Mathf.Sin(shake * 90f) * 0.14f : 0f;
+            transform.position = center + new Vector3(push, 0f, 0f);
         }
 
         Vector3 Wanted()
@@ -76,14 +83,7 @@ namespace Geeddi
             float y = feet.y + heightAbovePlayer;
             x = bounds.width > halfW * 2f ? Mathf.Clamp(x, bounds.xMin + halfW, bounds.xMax - halfW) : bounds.center.x;
             y = bounds.height > halfH * 2f ? Mathf.Clamp(y, bounds.yMin + halfH, bounds.yMax - halfH) : bounds.yMin + halfH;
-            return new Vector3(x, y, 0f);
-        }
-
-        void FitSky()
-        {
-            float h = cam.orthographicSize * 2f, w = h * cam.aspect;
-            if (sky != null) sky.localScale = new Vector3(w + 0.2f, h + 0.2f, 1f);
-            if (sun != null) sun.localPosition = new Vector3(w * 0.16f, -h * 0.02f, 19f);
+            return new Vector3(x, y, -10f);
         }
     }
 }

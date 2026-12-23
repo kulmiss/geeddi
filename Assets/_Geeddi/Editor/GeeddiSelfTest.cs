@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Geeddi.EditorTools
 {
     /// <summary>
-    /// Plays the level with a simple robot player and reports what happened.
+    /// Opens every screen and lets a robot player play all 15 levels in the real game.
     /// Menu: Geeddi > Run Self Test. From a command line:
     ///   Unity -batchmode -projectPath . -executeMethod Geeddi.EditorTools.GeeddiSelfTest.Run -logFile test.log
     /// (no -quit: the test closes Unity itself, with exit code 0 for pass, 1 for fail, 2 for timeout).
@@ -15,7 +15,7 @@ namespace Geeddi.EditorTools
     {
         public const string Flag = "Geeddi.SelfTest";
         const string StartKey = "Geeddi.SelfTest.Start";
-        const double TimeoutSeconds = 420.0;
+        const double TimeoutSeconds = 1500.0;
 
         [MenuItem("Geeddi/Run Self Test", priority = 60)]
         public static void Run()

@@ -13,13 +13,27 @@ MonoBehaviour:
   m_Name: World1_DryPlain
   m_EditorClassIdentifier: Assembly-CSharp::Geeddi.WorldData
   displayName: Dry Plain
+  danger: Thorns
+  enemy: Scorpion
+  power: Cow becomes a bridge
+  style: 0
   sky:
-  - {r: 0.16862746, g: 0.07058824, b: 0.2784314, a: 1}
-  - {r: 0.54901963, g: 0.22745098, b: 0.41960785, a: 1}
-  - {r: 1, g: 0.5529412, b: 0.24705882, a: 1}
-  - {r: 1, g: 0.8784314, b: 0.6901961, a: 1}
-  sun: {r: 1, g: 0.9411765, b: 0.7882353, a: 1}
+  - {r: 0.27058824, g: 0.098039216, b: 0.37254902, a: 1}
+  - {r: 0.76862745, g: 0.25490196, b: 0.24705882, a: 1}
+  - {r: 1, g: 0.60392157, b: 0.24705882, a: 1}
+  - {r: 1, g: 0.87843137, b: 0.65098039, a: 1}
+  sun: {r: 1, g: 0.94117647, b: 0.78823529, a: 1}
   showSun: 1
-  ground: {r: 0.08627451, g: 0.023529412, b: 0.12156863, a: 1}
+  far: {r: 0.65882353, g: 0.25098039, b: 0.35294118, a: 1}
+  mid: {r: 0.42745098, g: 0.16470588, b: 0.36078431, a: 1}
+  near: {r: 0.25882353, g: 0.098039216, b: 0.30196078, a: 1}
+  ground: {r: 0.12156863, g: 0.043137255, b: 0.17647059, a: 1}
+  rim: {r: 1, g: 0.60392157, b: 0.29019608, a: 1}
   hazard: {r: 0.08627451, g: 0.023529412, b: 0.12156863, a: 1}
-  hazardTip: {r: 1, g: 0.41568628, b: 0.22745098, a: 1}
+  hazardTip: {r: 1, g: 0.41568627, b: 0.22745098, a: 1}
+  dark: 0
+  sea: 0
+  levels:
+  - {fileID: 11400000, guid: f0b5a863b540d344091b00ee26fef76c, type: 2}
+  - {fileID: 11400000, guid: 7b300c9dcc6a99a4713541e33778796c, type: 2}
+  - {fileID: 11400000, guid: 97baa6aa839fe83148f6e3439392255f, type: 2}

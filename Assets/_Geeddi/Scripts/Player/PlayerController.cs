@@ -28,11 +28,12 @@ namespace Geeddi
 
         Rigidbody2D rb;
         Transform visual;
-        SpriteRenderer[] renderers;
+        Figure figure;
         ContactFilter2D groundFilter;
         readonly RaycastHit2D[] hits = new RaycastHit2D[8];
 
-        float coyote, buffer, fallSpeed, lean, squash, blink;
+        float coyote, buffer, fallSpeed, lean, squash, blink, carry, lastCarry;
+        MovingPlatform platform;
 
         const float Height = 1.5f, Width = 0.6f;
 
@@ -66,15 +67,8 @@ namespace Geeddi
 
         void BuildVisual()
         {
-            var v = new GameObject("Visual");
-            v.transform.SetParent(transform, false);
-            visual = v.transform;
-            Color skin = Shapes.Hex("#2a1026"), dress = Shapes.Hex("#180720"), scarf = Shapes.Hex("#d8362f");
-            Shapes.Make("Dress", visual, Shapes.Square, dress, new Vector2(0f, 0.5f), new Vector2(0.5f, 1.0f), 10);
-            Shapes.Make("Head", visual, Shapes.Circle, skin, new Vector2(0.04f, 1.27f), new Vector2(0.44f, 0.44f), 11);
-            Shapes.Make("Scarf", visual, Shapes.Square, scarf, new Vector2(0f, 1.0f), new Vector2(0.54f, 0.16f), 12);
-            Shapes.Make("ScarfTail", visual, Shapes.Square, scarf, new Vector2(-0.42f, 0.98f), new Vector2(0.4f, 0.1f), 12);
-            renderers = v.GetComponentsInChildren<SpriteRenderer>();
+            figure = Figure.Create(transform, Shapes.Hex("#d8362f"), false, 10);
+            visual = figure.transform;
         }
 
         void Awake()
@@ -99,13 +93,18 @@ namespace Geeddi
             Vector2 v = Body.GetVelocity(rb);
 
             bool wasGrounded = Grounded;
+            v.x -= carry; // from here on, v.x is her own speed, without the platform's
+            carry = 0f;
+            platform = null;
             Grounded = v.y <= 0.01f && TouchesGround();
+            if (!Grounded && wasGrounded) v.x += lastCarry; // she keeps the push when she leaves a platform
 
             // Heavy landing: lose some speed and squash.
             if (Grounded && !wasGrounded && fallSpeed > tuning.hardLandingSpeed)
             {
                 v.x *= tuning.hardLandingSlow;
                 squash = 1f;
+                Sound.Play("land");
             }
             fallSpeed = Grounded ? 0f : Mathf.Max(0f, -v.y);
 
@@ -132,6 +131,9 @@ namespace Geeddi
                 buffer = 0f;
                 coyote = 0f;
                 Grounded = false;
+                Sound.Play("jump");
+                if (platform != null) v.x += platform.SpeedX;
+                platform = null;
             }
             else
             {
@@ -139,22 +141,34 @@ namespace Geeddi
                 v.y = Mathf.Max(v.y - g * dt, -tuning.maxFallSpeed);
             }
 
+            if (platform != null) carry = platform.SpeedX;
+            lastCarry = carry;
+            v.x += carry;
             Body.SetVelocity(rb, v);
         }
 
         bool TouchesGround()
         {
             int n = rb.Cast(Vector2.down, groundFilter, hits, 0.06f);
+            bool found = false;
             for (int i = 0; i < n; i++)
-                if (hits[i].normal.y > 0.7f) return true;
-            return false;
+            {
+                if (hits[i].normal.y < 0.7f) continue;
+                // A thin platform only counts when her feet are above it, not while she passes through.
+                var col = hits[i].collider;
+                if (col.usedByEffector && rb.position.y < col.bounds.max.y - 0.08f) continue;
+                found = true;
+                var moving = col.GetComponent<MovingPlatform>();
+                if (moving != null) platform = moving;
+            }
+            return found;
         }
 
         void UpdateVisual(float dt)
         {
             if (visual == null) return;
             Vector2 v = Body.GetVelocity(rb);
-            float run = Mathf.Clamp(v.x / Mathf.Max(0.01f, tuning.maxSpeed), -1f, 1f);
+            float run = Mathf.Clamp((v.x - carry) / Mathf.Max(0.01f, tuning.maxSpeed), -1f, 1f);
 
             // Lean into the run, lean back in a skid. Degrees around Z, positive is anticlockwise.
             float target = Skidding ? 17f * Mathf.Sign(v.x) : !Grounded ? -4f * Facing : -11f * run;
@@ -171,8 +185,24 @@ namespace Geeddi
                 blink -= dt;
                 show = Mathf.Sin(blink * 30f) > -0.2f;
             }
-            for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = show;
+            figure.Pose(v.x - carry, !Grounded, dt, v.y > 0f, Skidding, 0f);
+            figure.Show(show);
         }
+
+#if UNITY_EDITOR
+        // For the robot player: her exact movement state, and a jump press that is not one frame late.
+        public LevelSim.State CopyState()
+        {
+            Vector2 v = Body.GetVelocity(rb);
+            return new LevelSim.State
+            {
+                x = rb.position.x, y = rb.position.y, vx = v.x, vy = v.y, coyote = coyote, buffer = buffer,
+                fall = fallSpeed, carry = carry, lastCarry = lastCarry, grounded = Grounded, awake = -1, hunter = -1
+            };
+        }
+
+        public void RobotJump() { buffer = tuning.jumpBuffer; }
+#endif
 
         /// <summary>Puts her at a checkpoint, standing still, and blinking for a moment.</summary>
         public void Respawn(Vector2 feet, float blinkSeconds)
@@ -180,7 +210,9 @@ namespace Geeddi
             transform.position = feet;
             rb.position = feet;
             Body.SetVelocity(rb, Vector2.zero);
-            coyote = buffer = fallSpeed = squash = 0f;
+            coyote = buffer = fallSpeed = squash = carry = lastCarry = 0f;
+            platform = null;
+            Grounded = false;
             jumpBoost = 1f;
             blink = blinkSeconds;
         }
