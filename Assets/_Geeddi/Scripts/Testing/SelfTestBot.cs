@@ -100,7 +100,12 @@ namespace Geeddi
             {
                 int lives = game.Lives;
                 if (kind == 0) game.Hurt();
-                else game.Player.GetComponent<Rigidbody2D>().position = new Vector2(game.Player.Feet.x, 0.1f);
+                else
+                {
+                    float x = 0.5f;
+                    while (x < 200f && !float.IsNaN(game.GroundTop(x + 0.5f))) x += 1f; // the middle of the first gap
+                    game.Player.GetComponent<Rigidbody2D>().position = new Vector2(x + 0.5f, 1f);
+                }
                 yield return new WaitForSeconds(0.55f);
                 Shot("down_" + (kind == 0 ? "hit_" : "fall_") + place);
                 bool waits = game.Down != DownKind.None && game.Lives == lives - 1;
