@@ -65,7 +65,7 @@ namespace Geeddi
 
         static void Add(List<Item> list, string kind, float x, float y, Color near, Color ground, Color rim, int turn)
         {
-            Color body = Color.Lerp(ground, near, 0.62f), mark = Color.Lerp(near, rim, 0.42f), light = Shapes.Hex("#ffbf66");
+            Color body = Color.Lerp(ground, near, 0.78f), mark = Color.Lerp(near, rim, 0.42f), light = Shapes.Hex("#ffbf66");
             int side = Scenery.Rnd(turn + 40) < 0.5f ? -1 : 1;
             switch (kind)
             {
@@ -109,10 +109,10 @@ namespace Geeddi
                     Put(list, "dabqaadCuts", body, x, y, 1f, -8);
                     break;
                 default: // paintings on the cave wall
-                    Color paint = Color.Lerp(near, Shapes.Hex(kind == "wallHerder" ? "#ffc27a" : "#c2402a"), kind == "wallHerder" ? 0.6f : 0.45f);
+                    Color paint = Color.Lerp(near, Shapes.Hex(kind == "wallHerder" ? "#d9703a" : "#c2402a"), 0.45f);
                     if (kind == "wallCow") Put(list, kind, paint, x - 0.9f, y + 2.1f, 0.95f, -9);
-                    else Put(list, kind, paint, x, y + 0.8f, kind == "wallHerder" ? 1.2f : 1f, -9);
-                    if (kind == "wallHerder") Put(list, kind, paint, x + 1f, y + 0.8f, 1f, -9);
+                    else Put(list, kind, paint, x, y + (kind == "wallHerder" ? 2f : 1.2f), 1f, -9);
+                    if (kind == "wallHerder") Put(list, kind, paint, x + 0.95f, y + 2f, 0.8f, -9);
                     break;
             }
         }

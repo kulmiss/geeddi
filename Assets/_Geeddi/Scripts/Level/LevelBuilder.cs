@@ -168,9 +168,11 @@ namespace Geeddi
             for (int y = 0; y < height; y++)
             {
                 if ("^vCQP-".IndexOf(At(x, y)) >= 0) return false;
-                // The doorway and the painted rocks are wide.
+                // The doorway and the painted rocks are wide, and walking enemies must be easy to see.
+                for (int near = -9; near <= 9; near++)
+                    if (At(x + near, y) == 'E') return false;
                 for (int near = -3; near <= 3; near++)
-                    if ("E1234".IndexOf(At(x + near, y)) >= 0) return false;
+                    if ("S1234".IndexOf(At(x + near, y)) >= 0) return false;
             }
             return true;
         }

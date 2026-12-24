@@ -16,7 +16,7 @@ namespace Geeddi
         [Tooltip("How far the middle of the picture is above the floor.")]
         public float heightAboveFloor = 1.6f;
         [Tooltip("The view rises when her feet are more than this above the middle of the picture.")]
-        public float highest = 2.4f;
+        public float highest = 3.1f;
         public float smooth = 3.2f;
 
         Camera cam;

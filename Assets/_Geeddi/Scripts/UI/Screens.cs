@@ -160,7 +160,7 @@ namespace Geeddi
         static void Camel(GameObject stage, float x, float size)
         {
             var c = Shapes.Make("Camel", stage.transform, Art.Get("camel"), Shapes.Hex("#1a0823"), new Vector2(x, 0f), new Vector2(size, size), 7);
-            Shapes.Make("Load", c.transform, Art.Get("camelLoad"), Shapes.Hex("#7a2f3a"), Vector2.zero, Vector2.one, 8);
+            Shapes.Make("Load", c.transform, Art.Get("camelLoad"), Shapes.Hex("#4f1c36"), Vector2.zero, Vector2.one, 8);
             Shapes.Make("Cloth", c.transform, Art.Get("camelCloth"), Shapes.Hex("#ffb04f"), Vector2.zero, Vector2.one, 9);
             c.gameObject.AddComponent<Actor>().keepWithCamera = true;
         }
@@ -265,7 +265,7 @@ namespace Geeddi
                 slice.sprite = Shapes.Gradient(w.sky, null);
                 var dark = UiKit.Panel(slice.transform, Vector2.zero, new Vector2(1f, 0.36f), Vector2.zero, Vector2.zero, w.ground, false);
                 dark.raycastTarget = false;
-                string[] signs = { "camelPacked", "wallCow", "qori1", "beden", "carvedDoor" };
+                string[] signs = { "camelPacked", "wallCow", "qori1", "beden", "oldTown" };
                 Color ink = Color.Lerp(w.ground, w.near, 0.35f);
                 UiKit.Icon(slice.transform, signs[i % signs.Length], open ? ink : Color.Lerp(ink, Color.gray, 0.3f), new Vector2(0.5f, 0.36f), new Vector2(0f, 82f), 170f);
 

@@ -196,7 +196,7 @@ namespace Geeddi
                 // Falls onto her back and stays there.
                 float turn = Mathf.SmoothStep(0f, 1f, downTime / 0.38f);
                 visual.localRotation = Quaternion.Euler(0f, 0f, 82f * Facing * turn);
-                visual.localPosition = new Vector3(Facing * 0.7f * turn, 0.22f * turn, 0f);
+                visual.localPosition = new Vector3(Facing * 0.7f * turn, 0.31f * turn, 0f);
                 visual.localScale = new Vector3(Facing, 1f, 1f);
                 figure.Pose(0f, downTime < 0.38f, dt, true, false, 0f);
                 if (before < 0.4f && downTime >= 0.4f)

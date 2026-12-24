@@ -311,7 +311,7 @@ namespace Geeddi
         }
 
         /// <summary>A round minaret that gets thinner towards the top, as in the old towns of the Benaadir coast.</summary>
-        static void RoundTower(Ink k, float x, float y, float s)
+        public static void RoundTower(Ink k, float x, float y, float s)
         {
             k.Poly(x - 11 * s, y, x - 8 * s, y - 62 * s, x + 8 * s, y - 62 * s, x + 11 * s, y);
             k.Block(x - 10.5f * s, y - 64 * s, 21 * s, 4 * s).Block(x - 6 * s, y - 76 * s, 12 * s, 13 * s);
@@ -355,7 +355,7 @@ namespace Geeddi
             var k = new Ink(0, -100, W, 90, Sharp);
             for (int i = 0; i < 4; i++)
             {
-                float x = 30 + i * W / 4f, y = -30 + 40 * Rnd(i + 70);
+                float x = 30 + i * W / 4f, y = -44 + 40 * Rnd(i + 70);
                 SomaliArt.WallCow(k, x, y, 1f);
                 SomaliArt.WallHerder(k, x + 22, y + 43, 0.95f);
                 if (i % 2 == 0) SomaliArt.WallGiraffe(k, x + 126, y + 38, 0.95f);

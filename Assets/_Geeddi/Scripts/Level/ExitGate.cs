@@ -21,9 +21,14 @@ namespace Geeddi
             }
             else if (world.style == WorldStyle.Cave)
             {
-                Arch(go.transform, Shapes.Hex("#3b1c49"), 2.0f, 3.1f, 2);
-                Arch(go.transform, Shapes.Hex("#ffb04f"), 1.4f, 2.6f, 3);
-                Arch(go.transform, Shapes.Hex("#ffeccb"), 0.8f, 2.1f, 4);
+                // Daylight at the end of the cave. It is drawn above the darkness, so it can be seen from far away.
+                int over = world.dark ? 41 : 2;
+                Shapes.Make("Daylight", go.transform, Shapes.Glow, new Color(1f, 0.8f, 0.45f, 0.75f), new Vector2(0f, 1.5f), new Vector2(8f, 7f), over);
+                Arch(go.transform, Shapes.Hex("#7a3a2c"), 3.2f, 3.9f, over + 1);
+                Arch(go.transform, Shapes.Hex("#ffb04f"), 2.1f, 3.1f, over + 2);
+                Arch(go.transform, Shapes.Hex("#ffeccb"), 1.5f, 2.6f, over + 3);
+                for (int i = -1; i <= 1; i += 2)
+                    Shapes.Make("Painting", go.transform, Art.Get("wallHerder"), Shapes.Hex("#ffd9a0"), new Vector2(i * 1.32f, 0.9f), new Vector2(0.6f, 0.75f), over + 4);
             }
             else
             {

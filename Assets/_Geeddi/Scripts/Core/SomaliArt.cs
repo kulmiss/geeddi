@@ -110,6 +110,14 @@ namespace Geeddi
                 // Carved wooden door of the old coast towns.
                 case "carvedDoor":
                     return new Ink(-32, -82, 32, 2).Block(-29, -78, 58, 79).Poly(-32, -78, 32, -78, 29, -82, -29, -82);
+                // Houses and the round minaret, for the world map.
+                case "oldTown":
+                {
+                    var k = new Ink(-60, -112, 60, 4);
+                    k.Block(-56, -46, 34, 48).Block(-58, -48, 38, 4).Block(20, -58, 36, 60).Block(18, -60, 40, 4).Block(-24, -30, 46, 32);
+                    Scenery.RoundTower(k, 0, -28, 0.8f);
+                    return k;
+                }
                 case "carving": return Carving(new Ink(-32, -82, 32, 2));
                 case "rosette": return Rosette(new Ink(-12, -12, 12, 12), 0, 0, 10);
                 // One woven strip, 1 unit wide. It repeats without a seam.
