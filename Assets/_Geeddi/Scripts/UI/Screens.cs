@@ -94,6 +94,7 @@ namespace Geeddi
         {
             var t = UiKit.Label(root, Loc.T(text), Mid, new Vector2(0f, y), new Vector2(1100f, 110f), size, TextAnchor.MiddleCenter, UiKit.Cream);
             t.fontStyle = FontStyle.Bold;
+            if (page != Page.Ending) UiKit.Weave(root, Mid, new Vector2(0f, y - size * 0.72f), 336f, UiKit.Orange);
             return UiKit.Shade(t);
         }
 
@@ -155,18 +156,29 @@ namespace Geeddi
 
         const string Red = "#d8362f";
 
+        /// <summary>The family's camel, carrying their packed house.</summary>
+        static void Camel(GameObject stage, float x, float size)
+        {
+            var c = Shapes.Make("Camel", stage.transform, Art.Get("camel"), Shapes.Hex("#1a0823"), new Vector2(x, 0f), new Vector2(size, size), 7);
+            Shapes.Make("Load", c.transform, Art.Get("camelLoad"), Shapes.Hex("#7a2f3a"), Vector2.zero, Vector2.one, 8);
+            Shapes.Make("Cloth", c.transform, Art.Get("camelCloth"), Shapes.Hex("#ffb04f"), Vector2.zero, Vector2.one, 9);
+            c.gameObject.AddComponent<Actor>().keepWithCamera = true;
+        }
+
         // ---------- the screens ----------
 
         void Main()
         {
             var stage = Stage(0);
-            Person(stage, 39f, 1.9f, 1, 4f, 0f, false, Red).keepWithCamera = true;
+            Person(stage, 40.4f, 1.9f, 1, 3f, 0f, false, Red).keepWithCamera = true;
+            Camel(stage, 35.6f, 1.35f);
             game.ShowPicture(0, 0.8f, stage);
             var left = new Vector2(0f, 1f);
             var t = UiKit.Label(root, "Geeddi", left, new Vector2(360f, -120f), new Vector2(560f, 140f), 116, TextAnchor.MiddleLeft, UiKit.Cream);
             t.fontStyle = FontStyle.Bold;
             UiKit.Shade(t);
             UiKit.Shade(UiKit.Label(root, Loc.T("The journey home"), left, new Vector2(364f, -210f), new Vector2(560f, 60f), 34, TextAnchor.MiddleLeft, UiKit.Cream));
+            UiKit.Weave(root, left, new Vector2(276f, -256f), 384f, UiKit.Orange);
 
             var right = new Vector2(1f, 0.5f);
             var size = new Vector2(330f, 90f);
@@ -197,8 +209,7 @@ namespace Geeddi
                 Person(stage, 38.5f, 1.95f, 1, 3f, 0f, true, "#ffab4a").keepWithCamera = follow;
                 Person(stage, 40.6f, 1.85f, 1, 3f, 0f, false, "#ffd59a").keepWithCamera = follow;
                 Person(stage, 42.4f, 1.4f, 1, 3f, 0f, false, Red).keepWithCamera = follow;
-                var cow = Shapes.Make("Cow", stage.transform, Art.Get("cow"), Shapes.Hex("#1a0823"), new Vector2(32.5f, 2.25f), new Vector2(1.5f, 1.5f), 9);
-                cow.gameObject.AddComponent<Actor>().keepWithCamera = follow;
+                Camel(stage, 34.4f, 1.4f);
             }
             else
             {
@@ -225,6 +236,7 @@ namespace Geeddi
         void Caption(string text)
         {
             var band = UiKit.Panel(root, Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, 120f), new Vector2(0f, 240f), new Color(0.09f, 0.03f, 0.13f, 0.82f), false);
+            UiKit.Weave(band.transform, Top, new Vector2(0f, 0f), 1920f, UiKit.Orange);
             UiKit.Label(band.transform, text, Mid, new Vector2(0f, 48f), new Vector2(1100f, 110f), 34, TextAnchor.MiddleCenter, UiKit.Cream);
         }
 
@@ -253,7 +265,7 @@ namespace Geeddi
                 slice.sprite = Shapes.Gradient(w.sky, null);
                 var dark = UiKit.Panel(slice.transform, Vector2.zero, new Vector2(1f, 0.36f), Vector2.zero, Vector2.zero, w.ground, false);
                 dark.raycastTarget = false;
-                string[] signs = { "acacia", "antelope1", "qori1", "dhowSail", "cow" };
+                string[] signs = { "camelPacked", "wallCow", "qori1", "beden", "carvedDoor" };
                 Color ink = Color.Lerp(w.ground, w.near, 0.35f);
                 UiKit.Icon(slice.transform, signs[i % signs.Length], open ? ink : Color.Lerp(ink, Color.gray, 0.3f), new Vector2(0.5f, 0.36f), new Vector2(0f, 82f), 170f);
 
@@ -395,7 +407,7 @@ namespace Geeddi
             Line(WhereAmI, 115f);
             for (int i = 0; i < 3; i++)
                 UiKit.Icon(root, "heart", i < game.Lives ? Shapes.Hex("#ff5a45") : new Color(1f, 0.92f, 0.8f, 0.25f), Mid, new Vector2(-190f + i * 58f, 35f), 50f);
-            UiKit.Icon(root, "bead", Shapes.Hex("#ffcf5c"), Mid, new Vector2(60f, 35f), 40f);
+            UiKit.Icon(root, "bead", Shapes.Hex("#ff9d1e"), Mid, new Vector2(60f, 35f), 40f);
             UiKit.Label(root, game.Beads + " / " + game.BeadTotal, Mid, new Vector2(170f, 35f), new Vector2(160f, 60f), 38, TextAnchor.MiddleLeft, UiKit.Cream);
             bool lastLevel = game.Level >= game.CurrentWorld.levels.Length - 1;
             Choice(lastLevel ? "Continue" : "Next level", -390f, -90f, true, () => AfterLevel(lastLevel));
@@ -421,6 +433,12 @@ namespace Geeddi
             Color wall = Shapes.Hex("#2a1038");
             Shapes.Make("House", t, Shapes.Square, wall, new Vector2(45.5f, 2.9f), new Vector2(7.6f, 5.8f), 3);
             for (int i = 0; i < 8; i++) Shapes.Make("Top", t, Shapes.Square, wall, new Vector2(42.1f + i * 0.97f, 6f), new Vector2(0.5f, 0.4f), 3);
+            for (int i = 0; i < 2; i++)
+            {
+                Shapes.Make("Side", t, Art.Get("carvedDoor"), Shapes.Hex("#5a2430"), new Vector2(42.9f + i * 5.2f, 0f), new Vector2(0.9f, 1.25f), 4);
+                Shapes.Make("Carving", t, Art.Get("carving"), Shapes.Hex("#d98a3c"), new Vector2(42.9f + i * 5.2f, 0f), new Vector2(0.9f, 1.25f), 4);
+            }
+            for (int i = 0; i < 3; i++) Shapes.Make("Rosette", t, Art.Get("rosette"), Shapes.Hex("#d98a3c"), new Vector2(43.2f + i * 2.3f, 5.1f), Vector2.one, 4);
             Shapes.Make("Light", t, Shapes.Glow, new Color(1f, 0.75f, 0.35f, 0.7f), new Vector2(45f, 2f), new Vector2(11f, 9f), 4);
             var door = Art.Get("door");
             Shapes.Make("Door", t, door, Shapes.Hex("#ffb04f"), new Vector2(45f, 0f), Vector2.one, 5);

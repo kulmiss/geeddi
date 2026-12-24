@@ -243,7 +243,7 @@ namespace Geeddi
 
         void Dangers(ref State s)
         {
-            if (s.y < -0.4f) s.hurt = true;
+            if (s.y < 0.2f) s.hurt = true;
             foreach (var q in spikes) if (q[0] < s.x + 1f && q[0] > s.x - 1f && Touch(s, q[0], 0.4f, q[1] + 0.02f, q[1] + 0.475f)) s.hurt = true;
             foreach (var q in waves)
             {

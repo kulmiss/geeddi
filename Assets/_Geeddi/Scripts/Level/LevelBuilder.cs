@@ -67,8 +67,8 @@ namespace Geeddi
                     case '^': Hazard.Create(Root, cell, world); break;
                     case 'v': Hazard.CreateWave(Root, cell, world); break;
                     case 'o': Bead.Create(Root, cell + new Vector2(0f, 0.5f)); BeadCount++; break;
-                    case 'C': Checkpoint.Create(Root, cell); break;
-                    case 'E': ExitGate.Create(Root, cell); break;
+                    case 'C': Checkpoint.Create(Root, cell, world.style); break;
+                    case 'E': ExitGate.Create(Root, cell, world); break;
                     case 'S': if (data.enemy != null) PatrolEnemy.Create(Root, cell, data.enemy); break;
                     case '1': case '2': case '3': case '4': BuildPainting(At(x, y) - '1', x, cell); break;
                     case 'Q': Chasers.Add(Chaser.Create(Root, cell.x, DogAfter(x), cell.y)); break;
@@ -122,6 +122,8 @@ namespace Geeddi
                     Strip(from, x, y + 1f);
                     if (world.style == WorldStyle.Town) Windows(from, x, y);
                     Details(from, x, y);
+                    foreach (var d in Decor.Plan(world.style, from, x, y + 1f, Free, world.near, world.ground, world.rim))
+                        Shapes.Make(d.art, Root, Art.Get(d.art), d.color, new Vector2(d.x, d.y), new Vector2(d.sx, d.sy), d.order);
                 }
             }
         }
@@ -158,6 +160,19 @@ namespace Geeddi
                     earth.a = 0.14f - 0.035f * row;
                     Shapes.Make("Earth", Root, Art.Get("earth" + (int)(Scenery.Rnd(seed) * 2.99f)), earth, new Vector2(x, top - deep), Vector2.one, 2);
                 }
+        }
+
+        /// <summary>True when a column has nothing that matters for playing, so decoration may stand there.</summary>
+        bool Free(int x)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                if ("^vCQP-".IndexOf(At(x, y)) >= 0) return false;
+                // The doorway and the painted rocks are wide.
+                for (int near = -3; near <= 3; near++)
+                    if ("E1234".IndexOf(At(x + near, y)) >= 0) return false;
+            }
+            return true;
         }
 
         bool Danger(int x, int y)
@@ -218,6 +233,9 @@ namespace Geeddi
                 go.transform.position = new Vector3(run.center.x, run.y + 1f, 0f);
                 Shapes.Make("Board", go.transform, Shapes.Square, world.ground, new Vector2(0f, -0.2f), new Vector2(run.width, 0.4f), 1);
                 Shapes.Make("Edge", go.transform, Shapes.Square, world.rim, new Vector2(0f, -0.05f), new Vector2(run.width, 0.1f), 2);
+                Color weave = world.rim;
+                weave.a = 0.7f;
+                for (int i = 0; i < run.width; i++) Shapes.Make("Weave", go.transform, Art.Get("weave"), weave, new Vector2(i - run.width * 0.5f, -0.1f), new Vector2(1f, 0.8f), 2);
                 var box = go.AddComponent<BoxCollider2D>();
                 box.size = new Vector2(run.width, 0.3f);
                 box.offset = new Vector2(0f, -0.15f);
@@ -232,7 +250,8 @@ namespace Geeddi
                 var go = new GameObject("Dhow");
                 go.transform.SetParent(Root, false);
                 Shapes.Make("Sail", go.transform, Art.Get("dhowSail"), Shapes.Hex("#ffdca8"), new Vector2(0f, -0.4f), new Vector2(0.8f, 0.8f), -2);
-                Shapes.Make("Hull", go.transform, Art.Get("dhowHull"), world.ground, new Vector2(0f, -0.4f), new Vector2(0.8f, 0.8f), -1);
+                Shapes.Make("Hull", go.transform, Art.Get("bedenHull"), world.ground, new Vector2(0f, -0.4f), new Vector2(1f, 0.8f), -1);
+                Shapes.Make("Stitches", go.transform, Art.Get("bedenStitches"), world.rim, new Vector2(0f, -0.4f), new Vector2(1f, 0.8f), 0);
                 Shapes.Make("Deck", go.transform, Shapes.Square, world.ground, new Vector2(0f, -0.15f), new Vector2(Motion.PlatformWidth, 0.3f), 1);
                 Shapes.Make("Edge", go.transform, Shapes.Square, world.rim, new Vector2(0f, -0.05f), new Vector2(Motion.PlatformWidth, 0.1f), 2);
                 MovingPlatform.Add(go, run.xMin, run.xMax, Motion.PlatformWidth, run.y + 1f, MovingPlatform.DhowSpeed);

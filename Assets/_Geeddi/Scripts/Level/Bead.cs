@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Geeddi
 {
-    /// <summary>A bead to collect. It bobs gently.</summary>
+    /// <summary>An amber bead with silver, as in Somali necklaces. It bobs gently.</summary>
     public class Bead : MonoBehaviour
     {
         Vector3 home;
@@ -13,8 +13,8 @@ namespace Geeddi
             var go = new GameObject("Bead");
             go.transform.SetParent(parent, false);
             go.transform.position = centre;
-            Shapes.Make("Rim", go.transform, Shapes.Circle, Shapes.Hex("#7a1d1a"), Vector2.zero, new Vector2(0.44f, 0.44f), 6);
-            Shapes.Make("Gold", go.transform, Shapes.Circle, Shapes.Hex("#ffcf5c"), Vector2.zero, new Vector2(0.36f, 0.36f), 7);
+            Shapes.Make("Rim", go.transform, Shapes.Circle, Shapes.Hex("#e9e6ee"), Vector2.zero, new Vector2(0.44f, 0.44f), 6);
+            Shapes.Make("Gold", go.transform, Shapes.Circle, Shapes.Hex("#ff9d1e"), Vector2.zero, new Vector2(0.36f, 0.36f), 7);
             Shapes.Make("Hole", go.transform, Shapes.Circle, Shapes.Hex("#8a2a16"), Vector2.zero, new Vector2(0.13f, 0.13f), 8);
             Shapes.Make("Gleam", go.transform, Art.Get("gleam"), Shapes.Hex("#fff6df"), Vector2.zero, Vector2.one, 9);
             Shapes.Make("Glow", go.transform, Shapes.Glow, new Color(1f, 0.8f, 0.4f, 0.35f), Vector2.zero, new Vector2(1.3f, 1.3f), 5);
@@ -34,7 +34,7 @@ namespace Geeddi
 
         void OnTriggerEnter2D(Collider2D other)
         {
-            if (other.GetComponent<PlayerController>() == null || GameManager.I == null) return;
+            if (other.GetComponent<PlayerController>() == null || GameManager.I == null || GameManager.I.Down != DownKind.None) return;
             GameManager.I.CollectBead();
             Destroy(gameObject);
         }

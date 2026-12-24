@@ -2,18 +2,38 @@ using UnityEngine;
 
 namespace Geeddi
 {
-    /// <summary>The glowing doorway at the end of a level.</summary>
+    /// <summary>The glowing doorway at the end of a level: an aqal on the plain, a cave mouth, or a carved door by the sea.</summary>
     public class ExitGate : MonoBehaviour
     {
-        public static ExitGate Create(Transform parent, Vector2 bottomCentre)
+        public static ExitGate Create(Transform parent, Vector2 bottomCentre, WorldData world)
         {
             var go = new GameObject("Exit");
             go.transform.SetParent(parent, false);
             go.transform.position = bottomCentre;
             Shapes.Make("Glow", go.transform, Shapes.Glow, new Color(1f, 0.84f, 0.51f, 0.7f), new Vector2(0f, 1.4f), new Vector2(7.5f, 7f), 1);
-            Arch(go.transform, Shapes.Hex("#3b1c49"), 2.0f, 3.1f, 2);
-            Arch(go.transform, Shapes.Hex("#ffb04f"), 1.4f, 2.6f, 3);
-            Arch(go.transform, Shapes.Hex("#ffeccb"), 0.8f, 2.1f, 4);
+            if (world.style == WorldStyle.Plain || world.style == WorldStyle.Night)
+            {
+                Vector2 size = new Vector2(1.5f, 1.5f);
+                Shapes.Make("Aqal", go.transform, Art.Get("aqal"), Shapes.Hex("#6b2f3a"), Vector2.zero, size, 2);
+                Shapes.Make("Mats", go.transform, Art.Get("aqalMats"), Shapes.Hex("#ffb04f"), Vector2.zero, size, 3);
+                Shapes.Make("Door", go.transform, Art.Get("aqalDoor"), Shapes.Hex("#ffb04f"), Vector2.zero, new Vector2(1.9f, 1.9f), 4);
+                Shapes.Make("Light", go.transform, Art.Get("aqalDoor"), Shapes.Hex("#ffeccb"), Vector2.zero, new Vector2(1.3f, 1.55f), 5);
+            }
+            else if (world.style == WorldStyle.Cave)
+            {
+                Arch(go.transform, Shapes.Hex("#3b1c49"), 2.0f, 3.1f, 2);
+                Arch(go.transform, Shapes.Hex("#ffb04f"), 1.4f, 2.6f, 3);
+                Arch(go.transform, Shapes.Hex("#ffeccb"), 0.8f, 2.1f, 4);
+            }
+            else
+            {
+                // White coral stone around a carved frame, with the door open.
+                Shapes.Make("Wall", go.transform, Shapes.Square, Shapes.Hex("#ffe3c0"), new Vector2(0f, 1.8f), new Vector2(3.6f, 3.6f), 2);
+                for (int i = 0; i < 4; i++) Shapes.Make("Top", go.transform, Shapes.Square, Shapes.Hex("#ffe3c0"), new Vector2(-1.5f + i, 3.75f), new Vector2(0.5f, 0.35f), 2);
+                Shapes.Make("Frame", go.transform, Art.Get("carvedDoor"), Shapes.Hex("#5a2430"), Vector2.zero, new Vector2(1.25f, 1.25f), 3);
+                Shapes.Make("Carving", go.transform, Art.Get("carving"), Shapes.Hex("#ffb04f"), Vector2.zero, new Vector2(1.25f, 1.25f), 4);
+                Shapes.Make("Light", go.transform, Art.Get("aqalDoor"), Shapes.Hex("#ffeccb"), Vector2.zero, new Vector2(1.5f, 1.95f), 5);
+            }
             var box = go.AddComponent<BoxCollider2D>();
             box.isTrigger = true;
             box.size = new Vector2(0.8f, 12f);

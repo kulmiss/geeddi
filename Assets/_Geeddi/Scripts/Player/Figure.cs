@@ -19,7 +19,7 @@ namespace Geeddi
             var go = new GameObject("Figure");
             go.transform.SetParent(parent, false);
             var f = go.AddComponent<Figure>();
-            Color skin = Shapes.Hex("#2a1026"), dress = Shapes.Hex("#180720"), face = Shapes.Hex("#5a2a22");
+            Color skin = Shapes.Hex("#2a1026"), dress = Shapes.Hex(man ? "#180720" : "#3b0d2a"), face = Shapes.Hex("#5a2a22");
             f.backThigh = Limb(go.transform, "limb", skin, order, 0f, 16f);
             f.backShin = Limb(f.backThigh, "limb", skin, order, 0f, -8.5f);
             f.frontThigh = Limb(go.transform, "limb", skin, order + 1, 0f, 16f);
@@ -31,8 +31,11 @@ namespace Geeddi
             f.backArm = Limb(f.upper, "arm", man ? face : cloth, order, -1f, 30f);
             f.backHand = Limb(f.backArm, "arm", man ? face : cloth, order, 0f, -6.5f);
             Shapes.Make("Dress", f.upper, Art.Get(man ? "robe" : "dress"), dress, Vector2.zero, Vector2.one, order + 2);
+            // Women wear a striped guntiino, men a checked cloth around the waist.
+            Shapes.Make("Bands", f.upper, Art.Get(man ? "wrapCloth" : "dressBands"), Shapes.Hex(man ? "#c98a4a" : "#ffb52e"), Vector2.zero, Vector2.one, order + 3);
             if (man)
             {
+                Shapes.Make("Cap", f.upper, Art.Get("cap"), Shapes.Hex("#ffeccb"), Vector2.zero, Vector2.one, order + 4);
                 Shapes.Make("Head", f.upper, Art.Get("head"), face, Vector2.zero, Vector2.one, order + 3);
                 Shapes.Make("Shawl", f.upper, Art.Get("shawl"), cloth, Vector2.zero, Vector2.one, order + 3);
             }
@@ -41,6 +44,7 @@ namespace Geeddi
                 f.wrap = Shapes.Make("Wrap", f.upper, Art.Get("wrapIdle"), cloth, Vector2.zero, Vector2.one, order + 3);
                 f.fold = Shapes.Make("Fold", f.upper, Art.Get("foldIdle"), Shapes.Hex("#ffd28a"), Vector2.zero, Vector2.one, order + 4);
                 Shapes.Make("Head", f.upper, Art.Get("head"), face, Vector2.zero, Vector2.one, order + 4);
+                Shapes.Make("Necklace", f.upper, Art.Get("necklace"), Shapes.Hex("#ff9d1e"), Vector2.zero, Vector2.one, order + 5);
             }
             f.frontArm = Limb(f.upper, "arm", man ? face : cloth, order + 5, 3f, 30f);
             f.frontHand = Limb(f.frontArm, "arm", man ? face : cloth, order + 5, 0f, -6.5f);
@@ -92,6 +96,17 @@ namespace Geeddi
         }
 
         static void Turn(Transform t, float radians) { t.localRotation = Quaternion.Euler(0f, 0f, radians * Mathf.Rad2Deg); }
+
+        /// <summary>1 is solid, 0 is gone.</summary>
+        public void Fade(float alpha)
+        {
+            for (int i = 0; i < all.Length; i++)
+            {
+                Color c = all[i].color;
+                c.a = alpha;
+                all[i].color = c;
+            }
+        }
 
         public void Show(bool visible)
         {

@@ -133,12 +133,6 @@ namespace Geeddi
                 case "thornHot": return new Ink(-18, -34, 18, 2).Poly(-8, -18, -12, -30, -4, -18).Poly(8, -16, 13, -27, 11, -13);
                 case "spike": return new Ink(-17, -30, 17, 2).Poly(-16, 2, -9, -25, -3, 2).Poly(-6, 2, 1, -29, 8, 2).Poly(4, 2, 11, -23, 16, 2);
                 case "spikeHot": return new Ink(-17, -30, 17, 2).Poly(1, -29, 8, 2, 4, 2).Poly(-9, -25, -3, 2, -6, 2).Poly(11, -23, 16, 2, 13, 2);
-                case "dhowHull":
-                {
-                    var k = new Ink(-64, -126, 72, 22);
-                    k.Line(3, -4, 0, 8, -92).Line(3, -48, -20, 36, -121);
-                    return k.Move(-60, -16).Bend(-10, 2, 66, -20).Bend(48, 18, 22, 18).To(-30, 18).Bend(-52, 12, -60, -16).Fill();
-                }
                 case "dhowSail":
                     return new Ink(-64, -126, 72, 22).Move(-46, -22).Bend(6, -70, 34, -118).Bend(50, -56, 34, -12).Bend(-4, -22, -46, -22).Fill();
                 case "rock":
@@ -240,6 +234,8 @@ namespace Geeddi
                 case "shawl": return new Ink(-14, -40, 14, -16).Move(-6, -37).To(5, -36).Bend(8, -28, 4, -20).To(-7, -24).Bend(-9, -31, -6, -37).Fill();
                 case "tent": return new Ink(-60, -50, 60, 2).Move(-56, 2).Bend(-50, -46, 0, -46).Bend(50, -46, 56, 2).Fill();
             }
+            var somali = SomaliArt.Draw(name);
+            if (somali != null) return somali;
             Debug.LogError("Geeddi: no drawing named " + name);
             return new Ink(-8, -8, 8, 8).Oval(0, 0, 8, 8);
         }

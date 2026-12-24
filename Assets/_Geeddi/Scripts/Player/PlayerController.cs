@@ -34,6 +34,9 @@ namespace Geeddi
 
         float coyote, buffer, fallSpeed, lean, squash, blink, carry, lastCarry, dustTime;
         int puff;
+        DownKind down;
+        bool inSea;
+        float downTime;
         MovingPlatform platform;
 
         const float Height = 1.5f, Width = 0.6f;
@@ -92,6 +95,7 @@ namespace Geeddi
             if (tuning == null) return;
             float dt = Time.fixedDeltaTime;
             Vector2 v = Body.GetVelocity(rb);
+            if (down != DownKind.None) { MoveWhileDown(v, dt); return; }
 
             bool wasGrounded = Grounded;
             v.x -= carry; // from here on, v.x is her own speed, without the platform's
@@ -145,6 +149,74 @@ namespace Geeddi
             Body.SetVelocity(rb, v);
         }
 
+        /// <summary>Starts the short scene after she is hurt. The GameManager ends it with Respawn.</summary>
+        public void GoDown(DownKind kind, bool sea)
+        {
+            down = kind;
+            downTime = 0f;
+            inSea = sea;
+            frozen = true;
+            Skidding = false;
+            buffer = coyote = carry = lastCarry = 0f;
+            if (kind == DownKind.Hit)
+            {
+                Body.SetVelocity(rb, new Vector2(-Facing * 3.6f, 8.5f)); // thrown back, away from what she ran into
+                for (int i = 0; i < 8; i++) Dust.Puff(Feet + Vector2.up * 0.6f, -Facing);
+            }
+            else if (sea)
+                for (int i = 0; i < 16; i++) Dust.Splash(new Vector2(Feet.x, 1.05f));
+            else
+                for (int i = 0; i < 6; i++) Dust.Puff(Feet, 0f);
+        }
+
+        void MoveWhileDown(Vector2 v, float dt)
+        {
+            if (down == DownKind.Fell)
+            {
+                // She does not drop like a stone any more. The mist or the water takes her slowly.
+                v.x = Mathf.MoveTowards(v.x, 0f, 12f * dt);
+                v.y = Mathf.MoveTowards(v.y, inSea ? -1.1f : -2.2f, 90f * dt);
+            }
+            else
+            {
+                Grounded = v.y <= 0.01f && TouchesGround();
+                platform = null;
+                v.x = Mathf.MoveTowards(v.x, 0f, (Grounded ? 16f : 1f) * dt);
+                v.y = Mathf.Max(v.y - tuning.gravityDown * dt, -tuning.maxFallSpeed);
+            }
+            Body.SetVelocity(rb, v);
+        }
+
+        void ShowDown(float dt)
+        {
+            float before = downTime;
+            downTime += dt;
+            if (down == DownKind.Hit)
+            {
+                // Falls onto her back and stays there.
+                float turn = Mathf.SmoothStep(0f, 1f, downTime / 0.38f);
+                visual.localRotation = Quaternion.Euler(0f, 0f, 82f * Facing * turn);
+                visual.localPosition = new Vector3(Facing * 0.7f * turn, 0.22f * turn, 0f);
+                visual.localScale = new Vector3(Facing, 1f, 1f);
+                figure.Pose(0f, downTime < 0.38f, dt, true, false, 0f);
+                if (before < 0.4f && downTime >= 0.4f)
+                {
+                    Sound.Play("land");
+                    for (int i = 0; i < 7; i++) Dust.Puff(Feet, -Facing * 0.5f);
+                }
+                figure.Show(true);
+                return;
+            }
+            // Arms up, swaying, getting smaller and paler until the mist or the sea has closed over her.
+            float t = Mathf.Clamp01(downTime / 1.05f);
+            visual.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(downTime * 7f) * 9f);
+            float size = inSea ? 1f : 1f - 0.45f * t;
+            visual.localScale = new Vector3(Facing * size, size, 1f);
+            figure.Pose(0f, true, dt, true, false, 1f);
+            figure.Show(true);
+            figure.Fade(1f - t * t);
+        }
+
         bool TouchesGround()
         {
             int n = rb.Cast(Vector2.down, groundFilter, hits, 0.06f);
@@ -165,6 +237,7 @@ namespace Geeddi
         void UpdateVisual(float dt)
         {
             if (visual == null) return;
+            if (down != DownKind.None) { ShowDown(dt); return; }
             Vector2 v = Body.GetVelocity(rb);
             float run = Mathf.Clamp((v.x - carry) / Mathf.Max(0.01f, tuning.maxSpeed), -1.5f, 1.5f); // she leans more at top speed
 
@@ -222,6 +295,11 @@ namespace Geeddi
             Grounded = false;
             jumpBoost = 1f;
             blink = blinkSeconds;
+            down = DownKind.None;
+            frozen = false;
+            if (visual == null) return;
+            visual.localPosition = Vector3.zero;
+            figure.Fade(1f);
         }
     }
 }

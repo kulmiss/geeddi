@@ -60,7 +60,7 @@ namespace Geeddi
 
         static void Touch(Collider2D other)
         {
-            if (other.GetComponent<PlayerController>() != null && GameManager.I != null) GameManager.I.Hurt(false);
+            if (other.GetComponent<PlayerController>() != null && GameManager.I != null) GameManager.I.Hurt();
         }
     }
 }

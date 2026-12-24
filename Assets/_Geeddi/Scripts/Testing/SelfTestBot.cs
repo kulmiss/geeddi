@@ -80,11 +80,37 @@ namespace Geeddi
             }
             Debug.Log("GEEDDI-TEST: all menu screens opened, errors so far " + errors);
 
+            yield return Accidents(game, 0, "gap");
+            yield return Accidents(game, 3, "sea");
+
             for (int w = 0; w < game.database.worlds.Length; w++)
                 for (int l = 0; l < game.database.worlds[w].levels.Length; l++)
                     yield return PlayLevel(game, w, l);
 
             Finish(stuck.Count == 0 ? "all levels finished" : "not finished: " + string.Join(", ", stuck.ToArray()));
+        }
+
+        /// <summary>Hurts her once by touch and once by a fall, takes pictures, and checks that the game waits before the next try.</summary>
+        IEnumerator Accidents(GameManager game, int w, string place)
+        {
+            game.StartLevel(w, 0);
+            Time.timeScale = 1f;
+            yield return new WaitForSeconds(0.5f);
+            for (int kind = 0; kind < 2; kind++)
+            {
+                int lives = game.Lives;
+                if (kind == 0) game.Hurt();
+                else game.Player.GetComponent<Rigidbody2D>().position = new Vector2(game.Player.Feet.x, 0.1f);
+                yield return new WaitForSeconds(0.55f);
+                Shot("down_" + (kind == 0 ? "hit_" : "fall_") + place);
+                bool waits = game.Down != DownKind.None && game.Lives == lives - 1;
+                yield return new WaitForSeconds(1.2f);
+                bool again = game.Down == DownKind.None && game.State == GameState.Playing && game.Player.Grounded;
+                string result = (kind == 0 ? "hit" : "fall") + " in world " + (w + 1) + ": waits " + waits + ", then tries again " + again;
+                if (waits && again) Debug.Log("GEEDDI-TEST: " + result);
+                else { failed++; stuck.Add(result); }
+                yield return new WaitForSeconds(1.8f);
+            }
         }
 
         IEnumerator PlayLevel(GameManager game, int w, int l)
@@ -98,7 +124,7 @@ namespace Geeddi
             bool done = false;
             hurts = 0;
             float total = 0f;
-            bool photographed = false;
+            bool photographed = false, atEnd = false;
             where = "";
             furthest = 0f;
             for (int tryNumber = 1; tryNumber <= Tries && !done; tryNumber++)
@@ -116,6 +142,11 @@ namespace Geeddi
                     {
                         photographed = true;
                         Shot("level_" + name);
+                    }
+                    if (!atEnd && game.Player.Feet.x > sim.exitX - 3.5f)
+                    {
+                        atEnd = true;
+                        Shot("level_" + name + "_end");
                     }
                     yield return null;
                 }
@@ -145,6 +176,7 @@ namespace Geeddi
                 brain.Forget();
             }
             lastLives = game.Lives;
+            if (game.Down != DownKind.None) return; // she is lying on the ground and cannot do anything
 
             var s = game.Player.CopyState();
             s.time = game.LevelTime;

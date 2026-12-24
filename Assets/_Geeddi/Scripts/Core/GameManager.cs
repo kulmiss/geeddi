@@ -4,6 +4,9 @@ namespace Geeddi
 {
     public enum GameState { Menu, Playing, Paused, GameOver, LevelComplete }
 
+    /// <summary>How she lost her last life. Hit: an obstacle or enemy. Fell: into a gap or the sea.</summary>
+    public enum DownKind { None, Hit, Fell }
+
     /// <summary>
     /// Runs the game: starts and ends levels, counts lives and beads, remembers the last
     /// checkpoint, and handles the Wake button. The screens around it are in Screens.cs.
@@ -32,7 +35,12 @@ namespace Geeddi
         CameraFollow cam;
         Transform darkness;
         Vector2 respawnPoint;
-        float safeTime, hintTime;
+        float safeTime, hintTime, downTime;
+        /// <summary>Not None during the short pause after she is hurt.</summary>
+        public DownKind Down { get; private set; }
+        const float HitPause = 1.15f, FallPause = 1.35f, FadeTime = 0.3f;
+        /// <summary>Below this height she is in a gap. All ground is higher.</summary>
+        public const float GapDepth = 0.2f;
         string timedHint = "";
         GameObject picture;
 
@@ -108,6 +116,8 @@ namespace Geeddi
             LevelTime = 0f;
             respawnPoint = level.PlayerStart;
             safeTime = hintTime = 0f;
+            Down = DownKind.None;
+            cam.Tint(Color.clear);
             Player = PlayerController.Create(Tuning, respawnPoint);
             cam.Setup(Player, level.Bounds, CurrentWorld);
             if (CurrentWorld.dark)
@@ -128,6 +138,8 @@ namespace Geeddi
         {
             Clear();
             State = GameState.Menu;
+            Down = DownKind.None;
+            cam.Tint(Color.clear);
             Time.timeScale = 1f;
             hud.Show(false);
         }
@@ -156,12 +168,13 @@ namespace Geeddi
                 return;
             }
             if (GameInput.BackPressed) { Pause(); return; }
+            if (Down != DownKind.None) { WaitWhileDown(); return; }
             safeTime -= Time.deltaTime;
             hintTime -= Time.deltaTime;
+            cam.Tint(new Color(0f, 0f, 0f, Mathf.Clamp01((safeTime - Tuning.invulnerableTime + FadeTime) / FadeTime))); // the picture comes back
 
-            // Falling out of the level always costs a life.
-            if (Player.transform.position.y < -2.5f) Hurt(true);
-            if (State != GameState.Playing) return;
+            // Falling into a gap always costs a life.
+            if (Player.transform.position.y < GapDepth) { LoseLife(DownKind.Fell); return; }
 
             Painting near = NearestPainting();
             if (GameInput.ConsumeWake())
@@ -240,16 +253,51 @@ namespace Geeddi
             Sound.Play("fire");
         }
 
-        /// <summary>Takes one life. force ignores the short safe time after an earlier hit.</summary>
-        public void Hurt(bool force)
+        /// <summary>An obstacle or enemy touched her. Nothing happens in the short safe time after the last hit.</summary>
+        public void Hurt()
         {
             if (State != GameState.Playing) return;
-            if (!force && safeTime > 0f) return;
+            if (safeTime > 0f || Down != DownKind.None) return;
+            LoseLife(DownKind.Hit);
+        }
+
+        /// <summary>
+        /// Takes a life and shows what happened. A hit knocks her onto her back with a red flash.
+        /// In a gap she sinks away into the mist or the sea while the picture slowly darkens.
+        /// </summary>
+        void LoseLife(DownKind kind)
+        {
             Lives--;
-            Sound.Play("hurt");
+            Down = kind;
+            downTime = 0f;
+            GameInput.Reset();
+            hud.SetHint("");
+            hud.SetWakeReady(false);
             hud.Refresh();
+            bool sea = CurrentWorld.sea;
+            Player.GoDown(kind, sea);
+            if (kind == DownKind.Hit) cam.Shake();
+            Sound.Play(kind == DownKind.Hit ? "hurt" : sea ? "splash" : "fall");
+        }
+
+        void WaitWhileDown()
+        {
+            GameInput.ConsumeWake();
+            downTime += Time.deltaTime;
+            bool hit = Down == DownKind.Hit;
+            float left = (hit ? HitPause : FallPause) - downTime;
+            float dark = 1f - Mathf.Clamp01(left / FadeTime);
+            if (hit && downTime < 0.3f) cam.Tint(new Color(0.85f, 0.12f, 0.06f, 0.45f * (1f - downTime / 0.3f)));
+            else cam.Tint(new Color(0f, 0f, 0f, hit ? dark : Mathf.Max(dark, 0.45f * downTime / FallPause)));
+            if (left <= 0f) TryAgain();
+        }
+
+        void TryAgain()
+        {
+            Down = DownKind.None;
             if (Lives <= 0)
             {
+                cam.Tint(Color.clear);
                 SetState(GameState.GameOver);
                 return;
             }
@@ -258,12 +306,11 @@ namespace Geeddi
             for (int i = 0; i < level.Chasers.Count; i++) level.Chasers[i].ResetChase();
             Player.Respawn(respawnPoint, Tuning.invulnerableTime);
             cam.Snap();
-            cam.Shake();
         }
 
         public void CompleteLevel()
         {
-            if (State != GameState.Playing) return;
+            if (State != GameState.Playing || Down != DownKind.None) return;
             SaveGame.Finish(World, Level, Beads);
             Sound.Play("win");
             SetState(GameState.LevelComplete);
@@ -277,7 +324,7 @@ namespace Geeddi
             State = s;
             bool playing = s == GameState.Playing;
             Time.timeScale = playing ? 1f : 0f;
-            if (Player != null) Player.frozen = !playing;
+            if (Player != null) Player.frozen = !playing || Down != DownKind.None;
             if (!playing) GameInput.Reset();
             hud.Show(playing);
             if (playing) screens.Close();

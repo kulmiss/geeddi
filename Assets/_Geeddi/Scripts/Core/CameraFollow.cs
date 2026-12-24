@@ -24,6 +24,7 @@ namespace Geeddi
         Rect bounds;
         float shake, drift, floor;
         Vector3 center;
+        SpriteRenderer tint;
 
         void Prepare()
         {
@@ -73,6 +74,19 @@ namespace Geeddi
         }
 #endif
 
+        /// <summary>Covers the picture with a colour, under the buttons. Used when she is hurt.</summary>
+        public void Tint(Color color)
+        {
+            if (tint == null)
+            {
+                if (color.a <= 0f) return;
+                tint = Shapes.Make("Tint", transform, Shapes.Square, color, Vector2.zero, new Vector2(60f, 30f), 90);
+                tint.transform.localPosition = new Vector3(0f, 0f, 10f);
+            }
+            tint.color = color;
+            tint.enabled = color.a > 0.003f;
+        }
+
         public void Shake() { shake = 0.3f; }
 
         void LateUpdate()
@@ -83,7 +97,8 @@ namespace Geeddi
                 transform.position = center;
                 return;
             }
-            Vector3 want = Wanted();
+            bool fell = GameManager.I != null && GameManager.I.Down == DownKind.Fell;
+            Vector3 want = fell ? center : Wanted(); // the view stays while she sinks away
             float rate = Mathf.Abs(want.x - center.x) > 15f ? 12f : smooth;
             center = Vector3.Lerp(center, want, 1f - Mathf.Exp(-rate * Time.deltaTime));
             // Never lose her at the top, for example in a high jump beside the antelope.

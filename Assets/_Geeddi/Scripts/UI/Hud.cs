@@ -35,7 +35,7 @@ namespace Geeddi
             hearts = new Image[3];
             for (int i = 0; i < 3; i++)
                 hearts[i] = UiKit.Icon(safe, "heart", Color.white, topLeft, new Vector2(56f + i * 46f, -52f), 40f);
-            UiKit.Icon(safe, "bead", Shapes.Hex("#ffcf5c"), topLeft, new Vector2(204f, -52f), 32f);
+            UiKit.Icon(safe, "bead", Shapes.Hex("#ff9d1e"), topLeft, new Vector2(204f, -52f), 32f);
             UiKit.Icon(safe, "bead", Shapes.Hex("#7a1d1a"), topLeft, new Vector2(204f, -52f), 11f);
             beadsText = UiKit.Label(safe, "", topLeft, new Vector2(280f, -52f), new Vector2(110f, 60f), 30, TextAnchor.MiddleLeft, UiKit.Cream);
             beadsText.fontStyle = FontStyle.Bold;

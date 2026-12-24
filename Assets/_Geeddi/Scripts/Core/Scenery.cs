@@ -46,7 +46,7 @@ namespace Geeddi
                     break;
                 case WorldStyle.Coast:
                     Add(list, "clouds", () => Clouds(5), cloud, 0.02f, 0.05f, 1.6f, -96);
-                    Add(list, "headland", () => Land(24, 16, 3, 0f).Lit(1.4f, 0.86f), distant, 0.05f, 0f, -1.4f, -93);
+                    Add(list, "headland", CoastTown, distant, 0.05f, 0f, -1.4f, -93);
                     Add(list, "shine", Shine, new Color(1f, 0.84f, 0.6f, 0.4f), 0.03f, 0f, -2.6f, -91);
                     Add(list, "boats", Boats, near, 0.1f, 0.03f, -1.6f, -90);
                     Add(list, "mist1", () => Mist(41, 26, 0.7f), haze, 0.14f, 0.1f, -2f, -88);
@@ -72,6 +72,7 @@ namespace Geeddi
                     Add(list, "clouds", () => Clouds(3), cloud, 0.02f, 0.05f, 1.9f, -96);
                     Add(list, "mountains", Mountains, distant, 0.05f, 0f, -5f, -94);
                     Add(list, "hillsFar", () => Land(158, 24, 1, 0.6f).Lit(1.5f, 0.88f), far, 0.09f, 0f, -5f, -90);
+                    Add(list, "caravan", Caravan, Color.Lerp(far, mid, 0.35f), 0.14f, -0.06f, -5f, -88);
                     Add(list, "mist1", () => Mist(41, 30, 0.8f), haze, 0.12f, 0.08f, -1.7f, -86);
                     Add(list, "hillsMid", () => Savanna(134, 16, 5, 0.8f, 31), mid, 0.2f, 0f, -5f, -80);
                     Add(list, "mist2", () => Mist(77, 24, 0.6f), haze, 0.3f, 0.14f, -2.7f, -76);
@@ -142,7 +143,8 @@ namespace Geeddi
             for (int i = 0; i < trees * 3; i++)
             {
                 float x = 30 + (W - 60) * (i + 0.8f * Rnd(seed + i * 3)) / (trees * 3), s = scale * (0.5f + 0.6f * Rnd(seed + i + 60));
-                if (Rnd(seed + i + 80) < 0.3f) Mound(k, x, -land(x), s);
+                if (scale > 1f && i % trees == 1) SomaliArt.Aqal(k, x, -land(x) + 2, 0.55f + 0.2f * Rnd(seed + i)); // nomads' camp
+                else if (Rnd(seed + i + 80) < 0.3f) Mound(k, x, -land(x), s);
                 else Bush(k, x, -land(x) + 2, s, seed + i * 11);
             }
             float gap = W / trees;
@@ -181,6 +183,36 @@ namespace Geeddi
                 k.Oval(x + u * 13 * s, y - (5 + 6 * (1 - u * u) * Rnd(seed + i)) * s, 6.5f * s, 5.5f * s);
                 k.Line(1.1f * s, x + u * 9 * s, y - 4 * s, x + u * 17 * s, y - (13 + 6 * Rnd(seed + i + 9)) * s);
             }
+        }
+
+        /// <summary>A family on the move. Their houses are packed on the camels.</summary>
+        static Ink Caravan()
+        {
+            var k = new Ink(0, -240, W, 0, Sharp);
+            const float line = -170f, s = 0.5f;
+            k.Block(0, line, W, -line);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = 150 + i * 62;
+                SomaliArt.Camel(k, x, line, s);
+                if (i != 1) SomaliArt.CamelLoad(k, x, line, s);
+            }
+            Walker(k, 385, line, 0.62f);
+            Walker(k, 112, line, 0.52f);
+            for (int i = 0; i < 9; i++)
+            {
+                // Goats behind them.
+                float x = 30 + i * 8.5f, y = line - 1;
+                k.Oval(x, y - 5, 3.6f, 2.2f).Line(0.9f, x - 2, y - 4, x - 2.4f, y + 1).Line(0.9f, x + 2, y - 4, x + 2.6f, y + 1).Oval(x + 4, y - 8, 1.6f, 1.2f);
+            }
+            return k.Lit(1f, 0.85f);
+        }
+
+        static void Walker(Ink k, float x, float y, float s)
+        {
+            k.Line(3.4f * s, x, y - 18 * s, x - 7 * s, y).Line(3.4f * s, x, y - 18 * s, x + 7 * s, y);
+            k.Poly(x - 6 * s, y - 38 * s, x + 6 * s, y - 38 * s, x + 8 * s, y - 12 * s, x - 9 * s, y - 12 * s).Oval(x + 1, y - 44 * s, 5 * s, 6 * s);
+            k.Line(1.8f * s, x + 12 * s, y, x + 10 * s, y - 50 * s).Line(3 * s, x + 2 * s, y - 34 * s, x + 11 * s, y - 30 * s);
         }
 
         /// <summary>A tall termite mound.</summary>
@@ -263,17 +295,37 @@ namespace Geeddi
             return k;
         }
 
+        /// <summary>A headland with the low white houses and the round tower of an old port.</summary>
+        static Ink CoastTown()
+        {
+            var k = new Ink(0, -130, W, 0, Sharp);
+            k.Ground(x => Rolling(x, 24, 16, 3, 0f));
+            for (int i = 0; i < 15; i++)
+            {
+                float x = 300 + i * 15, land = Rolling(x, 24, 16, 3, 0f), h = land + 9 + 15 * Rnd(i + 700);
+                k.Block(x, -h, 14, h - land + 8);
+            }
+            float t = 392, foot = Rolling(t, 24, 16, 3, 0f);
+            RoundTower(k, t, -foot + 4, 0.85f);
+            return k.Lit(1.4f, 0.86f);
+        }
+
+        /// <summary>A round minaret that gets thinner towards the top, as in the old towns of the Benaadir coast.</summary>
+        static void RoundTower(Ink k, float x, float y, float s)
+        {
+            k.Poly(x - 11 * s, y, x - 8 * s, y - 62 * s, x + 8 * s, y - 62 * s, x + 11 * s, y);
+            k.Block(x - 10.5f * s, y - 64 * s, 21 * s, 4 * s).Block(x - 6 * s, y - 76 * s, 12 * s, 13 * s);
+            k.Move(x - 7 * s, y - 75 * s).Bend(x - 5 * s, y - 86 * s, x, y - 90 * s).Bend(x + 5 * s, y - 86 * s, x + 7 * s, y - 75 * s).Fill();
+            k.Line(1.2f * s, x, y - 88 * s, x, y - 97 * s);
+        }
+
         static Ink Boats()
         {
             var k = new Ink(0, -110, W, 20, Sharp);
             for (int i = 0; i < 3; i++)
             {
                 float x = 120 + i * 250 + 60 * Rnd(i + 3), s = 0.45f + 0.3f * Rnd(i + 8);
-                k.Move(x - 60 * s, -16 * s).Bend(x - 10 * s, 2 * s, x + 66 * s, -20 * s).Bend(x + 48 * s, 18 * s, x + 22 * s, 18 * s)
-                    .To(x - 30 * s, 18 * s).Bend(x - 52 * s, 12 * s, x - 60 * s, -16 * s).Fill();
-                k.Move(x - 46 * s, -22 * s).Bend(x + 6 * s, -70 * s, x + 34 * s, -118 * s).Bend(x + 50 * s, -56 * s, x + 34 * s, -12 * s)
-                    .Bend(x - 4 * s, -22 * s, x - 46 * s, -22 * s).Fill();
-                k.Line(3 * s, x - 48 * s, -20 * s, x + 36 * s, -121 * s).Line(3 * s, x - 4 * s, 0, x + 8 * s, -92 * s);
+                SomaliArt.Beden(k, x, 0, s);
             }
             return k.Lit(1.4f, 0.75f);
         }
@@ -303,12 +355,11 @@ namespace Geeddi
             var k = new Ink(0, -100, W, 90, Sharp);
             for (int i = 0; i < 4; i++)
             {
-                float x = 40 + i * W / 4f, y = -30 + 40 * Rnd(i + 70);
-                k.Move(x, y).To(x + 58, y).Bend(x + 66, y + 12, x + 54, y + 19).Bend(x + 28, y + 24, x + 5, y + 19).Bend(x - 5, y + 11, x, y).Fill();
-                for (int j = 0; j < 4; j++) k.Line(4, x + 5 + j * 16, y + 14, x + 5 + j * 16, y + 40);
-                k.Poly(x + 50, y + 2, x + 68, y - 22, x + 80, y - 14, x + 60, y + 14);
-                k.Curve(3, x + 68, y - 20, x + 52, y - 36, x + 64, y - 50).Curve(3, x + 74, y - 20, x + 92, y - 32, x + 82, y - 50);
-                k.Curve(2, x, y + 2, x - 8, y + 12, x - 6, y + 30);
+                float x = 30 + i * W / 4f, y = -30 + 40 * Rnd(i + 70);
+                SomaliArt.WallCow(k, x, y, 1f);
+                SomaliArt.WallHerder(k, x + 22, y + 43, 0.95f);
+                if (i % 2 == 0) SomaliArt.WallGiraffe(k, x + 126, y + 38, 0.95f);
+                else SomaliArt.WallCow(k, x + 104, y + 12, 0.7f);
             }
             return k;
         }
@@ -330,12 +381,17 @@ namespace Geeddi
                 float x, w, h;
                 House(seed, i, count, low, extra, out x, out w, out h);
                 k.Block(x, -h, w + 1, h).Block(x - 0.5f, -h + 12, w + 2, 3);
-                for (float q = 0; q < w - 6; q += 14) k.Block(x + q, -h - 6, 8, 7).Oval(x + q + 4, -h - 6, 4, 3);
+                // Flat roofs. Only a few houses have a decorated edge.
+                if (Rnd(seed + 55 + i) < 0.3f) for (float q = 0; q < w - 6; q += 14) k.Block(x + q, -h - 6, 8, 7).Oval(x + q + 4, -h - 6, 4, 3);
                 if (Rnd(seed + 40 + i) > 0.7f)
                 {
-                    // A slim tower with a small dome.
-                    float t = x + w * 0.4f;
-                    k.Block(t, -h - 34, 16, 36).Block(t - 2, -h - 20, 20, 3).Oval(t + 8, -h - 34, 8, 11).Line(1.4f, t + 8, -h - 42, t + 8, -h - 54);
+                    if (Rnd(seed + 70 + i) > 0.45f) RoundTower(k, x + w * 0.5f, -h + 2, 0.55f);
+                    else
+                    {
+                        // A pointed dome, like those of the oldest mosques.
+                        float t = x + w * 0.5f;
+                        k.Block(t - 13, -h - 8, 26, 10).Move(t - 12, -h - 7).Bend(t - 9, -h - 24, t, -h - 36).Bend(t + 9, -h - 24, t + 12, -h - 7).Fill().Line(1.2f, t, -h - 34, t, -h - 43);
+                    }
                 }
                 // Wooden roof beams sticking out of the wall.
                 for (float q = 8; q < w - 4; q += 18) k.Oval(x + q, -h + 22, 1.6f, 1.6f);

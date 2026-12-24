@@ -49,7 +49,7 @@ namespace Geeddi
         void FixedUpdate()
         {
             var game = GameManager.I;
-            if (game == null || game.Player == null || game.State != GameState.Playing || mode == Mode.Gone) return;
+            if (game == null || game.Player == null || game.State != GameState.Playing || game.Down != DownKind.None || mode == Mode.Gone) return;
             float dt = Time.fixedDeltaTime;
             Vector2 player = game.Player.Feet;
 
@@ -80,7 +80,7 @@ namespace Geeddi
             transform.position = new Vector3(x, y, 0f);
 
             if (mode == Mode.Hunting && Mathf.Abs(player.x - x) < HalfWidth && player.y < y + ReachUp && player.y > y - 2f)
-                game.Hurt(false);
+                game.Hurt();
         }
 
         /// <summary>Height of the ground under him, or NaN over a gap, which he leaps.</summary>

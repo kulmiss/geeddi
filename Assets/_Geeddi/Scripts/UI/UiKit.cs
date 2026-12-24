@@ -133,6 +133,21 @@ namespace Geeddi
             return img;
         }
 
+        /// <summary>A strip of woven pattern, as on Somali mats and baskets.</summary>
+        public static void Weave(Transform parent, Vector2 anchor, Vector2 pos, float width, Color color)
+        {
+            const float piece = 48f;
+            int n = Mathf.CeilToInt(width / piece);
+            for (int i = 0; i < n; i++)
+            {
+                var rt = Box("Weave", parent, anchor, anchor, pos + new Vector2((i - (n - 1) * 0.5f) * piece, 0f), new Vector2(piece, 15f));
+                var img = rt.gameObject.AddComponent<Image>();
+                img.sprite = Art.Get("weave");
+                img.color = color;
+                img.raycastTarget = false;
+            }
+        }
+
         /// <summary>The main button is orange, the others are cream.</summary>
         public static Button Button(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, bool main, Action click)
         {
