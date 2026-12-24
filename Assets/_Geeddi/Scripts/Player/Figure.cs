@@ -84,7 +84,7 @@ namespace Geeddi
             if (skid) { a = front ? 1.05f : -0.3f; b = front ? 1.05f : -1.2f; }
             else if (air && rising) { a = front ? 0.85f : -0.6f; b = front ? -0.3f : -1.4f; }
             else if (air) { a = front ? 0.4f : -0.15f; b = front ? 0.25f : -0.6f; }
-            else if (idle) { a = front ? 0.1f : -0.1f; b = a; }
+            else if (idle) { a = front ? 0.17f : -0.17f; b = front ? 0.05f : -0.22f; }
             else { a = Mathf.Sin(p) * 0.85f; b = a - Mathf.Max(0f, Mathf.Cos(p)) * 1.15f - 0.1f; }
             thigh.localPosition = new Vector3(0f, (16f + bob) * Px, 0f);
             Turn(thigh, a);

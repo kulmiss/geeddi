@@ -161,10 +161,11 @@ namespace Geeddi
         void Splash()
         {
             var stage = Stage(0);
-            Person(stage, 44f, 2.2f, 1, 0f, 0f, false, Red);
+            Person(stage, 43.4f, 1.9f, 1, 0f, 0f, false, Red);
             game.ShowPicture(0, 0f, stage);
-            Title("Geeddi", 190f, 130);
-            Line(Loc.T("Tap to start"), 80f);
+            // Left of the sun, so the letters stay easy to read.
+            ((RectTransform)Title("Geeddi", 190f, 130).transform).anchoredPosition = new Vector2(-270f, 190f);
+            ((RectTransform)Line(Loc.T("Tap to start"), 80f).transform).anchoredPosition = new Vector2(-270f, 80f);
             var all = UiKit.Panel(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.clear, false);
             UiKit.Clickable(all, () => Open(Page.Main));
         }
@@ -253,6 +254,7 @@ namespace Geeddi
         void Map()
         {
             game.ShowPicture(0, 0f, null); // hidden behind the five slices
+            UiKit.Panel(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, UiKit.Dark, false).raycastTarget = false; // the lines between them
             var worlds = game.database.worlds;
             for (int i = 0; i < worlds.Length; i++)
             {

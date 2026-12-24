@@ -181,9 +181,15 @@ namespace Geeddi
             }
         }
 
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> gradients = new System.Collections.Generic.Dictionary<string, Sprite>();
+
         /// <summary>A vertical gradient, top colour first. The result is 1 x 1 unit.</summary>
         public static Sprite Gradient(Color[] topToBottom, float[] stops)
         {
+            string key = stops == null ? "even" : "";
+            foreach (var c in topToBottom) key += ColorUtility.ToHtmlStringRGB(c);
+            Sprite known;
+            if (gradients.TryGetValue(key, out known) && known != null) return known;
             const int n = 128;
             var tex = NewTexture(n, n, FilterMode.Bilinear);
             var px = new Color[n * n];
@@ -197,6 +203,7 @@ namespace Geeddi
             tex.Apply(false, true);
             var s = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
             s.name = "Gradient";
+            gradients[key] = s;
             return s;
         }
 

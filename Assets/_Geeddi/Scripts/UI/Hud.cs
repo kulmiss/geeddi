@@ -108,7 +108,7 @@ namespace Geeddi
         public void SetWakeReady(bool ready)
         {
             wakeButton.SetReady(ready);
-            wakeText.color = ready ? UiKit.Dark : new Color(1f, 0.93f, 0.8f, 0.45f);
+            wakeText.color = ready ? UiKit.Dark : new Color(1f, 0.93f, 0.8f, 0.6f);
         }
     }
 }
