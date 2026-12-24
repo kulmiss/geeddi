@@ -442,7 +442,7 @@ namespace Geeddi
             var girl = Person(stage, 34f, 1.5f, 1, 2.2f, 1f, false, Red);
             girl.stopAt = 40f;
             game.ShowPicture(4, 0f, stage);
-            Title("Home", 270f, 90);
+            ((RectTransform)Title("Home", 270f, 90).transform).anchoredPosition = new Vector2(-330f, 270f); // left of the house
             Caption(Loc.T("Her family is waiting at the door. The journey is over."));
             UiKit.Button(root, Loc.T("Main menu"), Bottom, new Vector2(0f, 62f), new Vector2(320f, 80f), true, () => Open(Page.Main));
         }

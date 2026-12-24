@@ -47,7 +47,7 @@ namespace Geeddi
             height = rows.Length;
             width = 0;
             for (int i = 0; i < rows.Length; i++) width = Mathf.Max(width, rows[i].Length);
-            Bounds = new Rect(0f, 0f, width, Mathf.Max(height, 10));
+            Bounds = new Rect(0f, -1.6f, width, Mathf.Max(height, 10) + 1.6f); // shows some earth below, where the thumbs are
             PlayerStart = new Vector2(2.5f, 2f);
             Root = new GameObject("Level - " + data.displayName).transform;
 

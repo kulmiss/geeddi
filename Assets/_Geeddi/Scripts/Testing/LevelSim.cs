@@ -19,6 +19,8 @@ namespace Geeddi
             public float maxSpeed = 5.2f, accel = 22f, turn = 44f, stop = 26f, air = 15f;
             public float jump = 15.3f, up = 38f, down = 62f, maxFall = 24f, coyote = 0.1f, buffer = 0.13f;
             public float hardLanding = 11f, landingSlow = 0.6f, highJump = 1.42f;
+            /// <summary>How far from the middle of her feet the ground can still hold her.</summary>
+            public float feet = 0.2f;
         }
 
         public class Foe { public float x, y, speed, range, w, h, fly, bob; public bool flies; }
@@ -57,6 +59,17 @@ namespace Geeddi
         {
             if (x < 0 || y < 0 || y >= height || x >= width) return '.';
             return rows[height - 1 - y][x];
+        }
+
+        /// <summary>
+        /// Makes plans safer: she does not count on the very last bit of a ledge or on a late jump.
+        /// Use it for the robot's own imagination, not for the rules she is tested against.
+        /// </summary>
+        public LevelSim Careful()
+        {
+            rules.feet = 0.05f;
+            rules.coyote = 0.06f;
+            return this;
         }
 
         public LevelSim(string[] map, Foe foe)
@@ -133,7 +146,7 @@ namespace Geeddi
         {
             top = -99f; speed = 0f;
             // The capsule is round underneath, so only the middle part of her feet holds her up.
-            float a = Math.Max(Top(s.x - 0.2f), Math.Max(Top(s.x), Top(s.x + 0.2f)));
+            float a = Math.Max(Top(s.x - rules.feet), Math.Max(Top(s.x), Top(s.x + rules.feet)));
             if (a <= from + 0.12f && a >= to) top = a;
             foreach (var r in thin) if (On(s.x, r.x0, r.x1) && r.top <= from + 0.06f && r.top >= to && r.top > top) top = r.top;
             foreach (var r in movers) Ride(ref s, r, Motion.PlatformWidth, 2.0f, s.time, from, to, ref top, ref speed);
@@ -146,9 +159,9 @@ namespace Geeddi
             return top > -50f;
         }
 
-        static bool On(float x, float x0, float x1) { return x + 0.2f > x0 && x - 0.2f < x1; }
+        bool On(float x, float x0, float x1) { return x + rules.feet > x0 && x - rules.feet < x1; }
 
-        static void Ride(ref State s, Run r, float w, float topSpeed, float t, float from, float to, ref float top, ref float speed)
+        void Ride(ref State s, Run r, float w, float topSpeed, float t, float from, float to, ref float top, ref float speed)
         {
             float left = Motion.PlatformLeft(r.x0, r.x1, w, t, topSpeed);
             if (!On(s.x, left, left + w) || r.top > from + 0.06f || r.top < to || r.top <= top) return;
@@ -364,7 +377,7 @@ namespace Geeddi
                 sim.Step(ref s, 0f, false, WakeWanted(s));
                 if (s.hurt) return -500f + i;
             }
-            return reached - (p.wait > 0 ? 2f : 0f) - Math.Min(p.wait, 80) * 0.03f - p.back * 0.05f;
+            return reached - (p.wait > 0 ? 2f : 0f) - Math.Min(p.wait, 80) * 0.03f - (p.back > 0 ? 2f : 0f) - p.back * 0.05f;
         }
 
         /// <summary>A dog is always worth waking. The others wait until the last one is asleep again.</summary>
@@ -389,7 +402,7 @@ namespace Geeddi
             }
 
             // The rest of the current plan competes with every new one.
-            float top = age < 500 ? Score(best, age, now) + 0.15f : float.MinValue;
+            float top = age < 500 ? Score(best, age, now) + 0.4f : float.MinValue;
             if (age % 4 == 0 || top < -500f || age >= 500)
             {
                 foreach (var p in plans)

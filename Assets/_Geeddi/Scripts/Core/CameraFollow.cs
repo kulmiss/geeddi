@@ -4,6 +4,7 @@ namespace Geeddi
 {
     /// <summary>
     /// Follows the player smoothly, looks a little ahead of her, and never shows past the level edges.
+    /// It keeps the height of the ground she stands on, so the view stays calm while she jumps.
     /// In the menus there is no player, and the camera drifts slowly instead.
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -11,13 +12,15 @@ namespace Geeddi
     {
         public PlayerController target;
         public float lookAhead = 1.4f;
-        public float heightAbovePlayer = 2.2f;
+        public float heightAbovePlayer = 1.6f;
+        [Tooltip("The view only rises with a jump when she goes higher than this.")]
+        public float calmHeight = 3.4f;
         public float smooth = 3.2f;
 
         Camera cam;
         Backdrop backdrop;
         Rect bounds;
-        float shake, drift;
+        float shake, drift, standing;
         Vector3 center;
 
         void Prepare()
@@ -54,8 +57,19 @@ namespace Geeddi
         /// <summary>Jumps straight to the player, without smoothing.</summary>
         public void Snap()
         {
-            if (target != null) transform.position = center = Wanted();
+            if (target == null) return;
+            standing = target.transform.position.y;
+            transform.position = center = Wanted();
         }
+
+#if UNITY_EDITOR
+        /// <summary>Fits the view to a new picture shape. The automatic test uses it.</summary>
+        public void Refit()
+        {
+            if (target != null) transform.position = center = Wanted();
+            if (backdrop != null) backdrop.Place();
+        }
+#endif
 
         public void Shake() { shake = 0.3f; }
 
@@ -80,7 +94,8 @@ namespace Geeddi
             float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
             Vector2 feet = target.transform.position;
             float x = feet.x + target.Facing * lookAhead;
-            float y = feet.y + heightAbovePlayer;
+            if (target.Grounded || feet.y < standing) standing = feet.y;
+            float y = Mathf.Max(standing, feet.y - calmHeight) + heightAbovePlayer;
             x = bounds.width > halfW * 2f ? Mathf.Clamp(x, bounds.xMin + halfW, bounds.xMax - halfW) : bounds.center.x;
             y = bounds.height > halfH * 2f ? Mathf.Clamp(y, bounds.yMin + halfH, bounds.yMax - halfH) : bounds.yMin + halfH;
             return new Vector3(x, y, -10f);

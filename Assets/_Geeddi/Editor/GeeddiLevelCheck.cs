@@ -51,7 +51,7 @@ namespace Geeddi.EditorTools
             float furthest = 0f;
             for (int attempt = 0; attempt < 3; attempt++)
             {
-                var brain = new RobotBrain(sim);
+                var brain = new RobotBrain(new LevelSim(rows, foe).Careful());
                 var s = sim.Begin(sim.startX, sim.startY, attempt * 0.9f);
                 while (s.time < 120f && !s.hurt && !s.done)
                 {

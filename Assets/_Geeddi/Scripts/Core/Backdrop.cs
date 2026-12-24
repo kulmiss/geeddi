@@ -86,7 +86,8 @@ namespace Geeddi
 
         void LateUpdate() { Place(); }
 
-        void Place()
+        /// <summary>Fits the scenery to the camera. Runs every frame.</summary>
+        public void Place()
         {
             if (root == null || cam == null) return;
             float h = cam.orthographicSize * 2f, w = h * cam.aspect, x = transform.position.x;

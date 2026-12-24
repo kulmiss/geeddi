@@ -23,7 +23,8 @@ namespace Geeddi
         RobotBrain brain;
         bool playing;
         int errors, hurts, lastLives, passed, failed;
-        string firstError = "";
+        string firstError = "", where = "";
+        float lastX, lastY;
         readonly List<string> stuck = new List<string>();
         float clock, furthest;
         string folder;
@@ -35,6 +36,7 @@ namespace Geeddi
             if (!UnityEditor.SessionState.GetBool(Flag, false)) return;
             SaveGame.Frozen = true;
             Application.runInBackground = true;
+            UnityEditor.ShaderUtil.allowAsyncCompilation = false; // no stand-in graphics in the pictures
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -82,6 +84,12 @@ namespace Geeddi
                 for (int l = 0; l < game.database.worlds[w].levels.Length; l++)
                     yield return PlayLevel(game, w, l);
 
+            // The first screen once more: its first picture can be taken before Unity has prepared the shaders.
+            game.LeaveLevel();
+            game.ScreensForTest.Open(Page.Splash);
+            for (int i = 0; i < 40; i++) yield return null;
+            Shot("screen_Splash_again");
+
             Finish(stuck.Count == 0 ? "all levels finished" : "not finished: " + string.Join(", ", stuck.ToArray()));
         }
 
@@ -96,23 +104,24 @@ namespace Geeddi
             bool done = false;
             hurts = 0;
             float total = 0f;
+            bool photographed = false;
+            where = "";
             furthest = 0f;
             for (int tryNumber = 1; tryNumber <= Tries && !done; tryNumber++)
             {
                 game.StartLevel(w, l);
-                sim = new LevelSim(data.Rows(), foe);
+                sim = new LevelSim(data.Rows(), foe).Careful();
                 brain = new RobotBrain(sim);
                 lastLives = game.Lives;
                 clock = 0f;
                 playing = true;
-                bool photographed = false;
                 while (game.State == GameState.Playing && clock < LevelLimit)
                 {
                     Time.timeScale = Speed;
                     if (!photographed && game.Player.Feet.x > sim.width * 0.38f)
                     {
                         photographed = true;
-                        if (tryNumber == 1) Shot("level_" + name);
+                        Shot("level_" + name);
                     }
                     yield return null;
                 }
@@ -121,10 +130,11 @@ namespace Geeddi
                 done = game.State == GameState.LevelComplete;
                 if (clock >= LevelLimit) break;
             }
+            if (game.State == GameState.GameOver) where += " " + lastX.ToString("0.0") + "/" + lastY.ToString("0.0");
             if (done) passed++;
             else { failed++; stuck.Add(name); }
             Debug.Log("GEEDDI-TEST: level " + name + (done ? " finished" : " NOT FINISHED, got to tile " + furthest.ToString("0") + " of " + sim.width)
-                + " | seconds " + total.ToString("0") + " | times hurt " + hurts + " | beads " + game.Beads + "/" + game.BeadTotal);
+                + " | seconds " + total.ToString("0") + " | times hurt " + hurts + (where.Length > 0 ? " at" + where : "") + " | beads " + game.Beads + "/" + game.BeadTotal);
             if (w == 0 && l == 0) Shot("screen_LevelComplete");
             yield return null;
         }
@@ -137,6 +147,7 @@ namespace Geeddi
             if (game.Lives < lastLives)
             {
                 hurts++;
+                where += " " + lastX.ToString("0.0") + "/" + lastY.ToString("0.0");
                 brain.Forget();
             }
             lastLives = game.Lives;
@@ -144,6 +155,8 @@ namespace Geeddi
             var s = game.Player.CopyState();
             s.time = game.LevelTime;
             furthest = Mathf.Max(furthest, s.x);
+            lastX = s.x;
+            lastY = s.y;
             foreach (var p in game.Paintings)
             {
                 if (!p.IsAwake || p.data.power == PaintingPower.DogDistract) continue;
@@ -186,6 +199,8 @@ namespace Geeddi
                 c.worldCamera = cam;
                 c.planeDistance = 1f;
             }
+            var follow = cam.GetComponent<CameraFollow>();
+            if (follow != null) follow.Refit(); // the picture is wider than the test window
             Canvas.ForceUpdateCanvases();
             cam.Render();
             RenderTexture.active = target;

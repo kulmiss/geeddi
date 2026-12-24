@@ -173,16 +173,17 @@ namespace Geeddi
         public static Sprite Gradient(Color[] topToBottom, float[] stops)
         {
             const int n = 128;
-            var tex = NewTexture(1, n, FilterMode.Bilinear);
-            var px = new Color[n];
+            var tex = NewTexture(n, n, FilterMode.Bilinear);
+            var px = new Color[n * n];
             for (int y = 0; y < n; y++)
             {
                 float t = 1f - y / (float)(n - 1);
-                px[y] = Sample(topToBottom, stops, t);
+                Color c = Sample(topToBottom, stops, t);
+                for (int x = 0; x < n; x++) px[y * n + x] = c;
             }
             tex.SetPixels(px);
             tex.Apply(false, true);
-            var s = Sprite.Create(tex, new Rect(0, 0, 1, n), new Vector2(0.5f, 0.5f), n);
+            var s = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
             s.name = "Gradient";
             return s;
         }
