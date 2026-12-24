@@ -288,7 +288,7 @@ namespace Geeddi
 
         void OnApplicationPause(bool paused)
         {
-            if (paused) Pause();
+            if (paused && !SaveGame.Frozen) Pause(); // the automatic test must not stop when its window has no focus
         }
     }
 }

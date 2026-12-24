@@ -15,7 +15,9 @@ namespace Geeddi.EditorTools
     {
         public const string Flag = "Geeddi.SelfTest";
         const string StartKey = "Geeddi.SelfTest.Start";
-        const double TimeoutSeconds = 1500.0;
+        const double TimeoutSeconds = 1500.0, StallSeconds = 120.0;
+        static float lastGameTime = -1f;
+        static double lastMoved;
 
         [MenuItem("Geeddi/Run Self Test", priority = 60)]
         public static void Run()
@@ -37,10 +39,22 @@ namespace Geeddi.EditorTools
             EditorApplication.update += () =>
             {
                 if (!SessionState.GetBool(Flag, false)) return;
+                double now = EditorApplication.timeSinceStartup;
                 double start = SessionState.GetFloat(StartKey, 0f);
-                if (EditorApplication.timeSinceStartup - start < TimeoutSeconds) return;
+                if (lastMoved < start || Time.time != lastGameTime)
+                {
+                    lastGameTime = Time.time;
+                    lastMoved = now;
+                }
+                bool stalled = now - lastMoved > StallSeconds;
+                if (!stalled && now - start < TimeoutSeconds) return;
                 SessionState.SetBool(Flag, false);
-                Debug.LogError("GEEDDI-TEST RESULT: TIMEOUT. The test did not finish in " + TimeoutSeconds + " seconds.");
+                Debug.LogError("GEEDDI-TEST RESULT: " + (stalled
+                    ? "STALLED. Game time stood still for " + StallSeconds + " seconds."
+                    : "TIMEOUT. The test did not finish in " + TimeoutSeconds + " seconds.")
+                    + " Playing " + EditorApplication.isPlaying + ", paused " + EditorApplication.isPaused
+                    + ", game time " + Time.time + ", time scale " + Time.timeScale + ", frame " + Time.frameCount
+                    + ", state " + (GameManager.I == null ? "no game" : GameManager.I.State.ToString()));
                 if (Application.isBatchMode) EditorApplication.Exit(2);
                 else EditorApplication.isPlaying = false;
             };

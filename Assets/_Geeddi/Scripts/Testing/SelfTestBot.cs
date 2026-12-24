@@ -28,11 +28,19 @@ namespace Geeddi
         float clock, furthest;
         string folder;
 
+        /// <summary>Unity stops Play mode without focus unless this is on, and a batch run never has focus.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void KeepRunning()
+        {
+            if (!UnityEditor.SessionState.GetBool(Flag, false)) return;
+            SaveGame.Frozen = true;
+            Application.runInBackground = true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             if (!UnityEditor.SessionState.GetBool(Flag, false)) return;
-            SaveGame.Frozen = true;
             new GameObject("SelfTestBot").AddComponent<SelfTestBot>();
             Debug.Log("GEEDDI-TEST: started.");
         }
