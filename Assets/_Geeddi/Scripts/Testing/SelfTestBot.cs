@@ -104,7 +104,7 @@ namespace Geeddi
                 {
                     float x = 0.5f;
                     while (x < 200f && !float.IsNaN(game.GroundTop(x + 0.5f))) x += 1f; // the middle of the first gap
-                    game.Player.GetComponent<Rigidbody2D>().position = new Vector2(x + 0.5f, 1f);
+                    game.Player.GetComponent<Rigidbody2D>().position = new Vector2(x + 1.5f, 1f);
                 }
                 yield return new WaitForSeconds(0.55f);
                 Shot("down_" + (kind == 0 ? "hit_" : "fall_") + place);
