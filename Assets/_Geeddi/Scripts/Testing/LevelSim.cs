@@ -16,9 +16,9 @@ namespace Geeddi
 
         public class Rules
         {
-            public float maxSpeed = 5.2f, accel = 22f, turn = 44f, stop = 26f, air = 15f;
-            public float jump = 15.3f, up = 38f, down = 62f, maxFall = 24f, coyote = 0.1f, buffer = 0.13f;
-            public float hardLanding = 11f, landingSlow = 0.6f, highJump = 1.42f;
+            public float maxSpeed = 5.2f, sprint = 7.6f, accel = 17f, gain = 2.6f, turn = 36f, stop = 22f, air = 13f, drag = 8f;
+            public float jump = 16.1f, up = 42f, down = 42f, maxFall = 24f, coyote = 0.1f, buffer = 0.13f;
+            public float hardLanding = 11f, landingSlow = 0.7f, highJump = 1.42f;
             /// <summary>How far from the middle of her feet the ground can still hold her.</summary>
             public float feet = 0.2f;
         }
@@ -146,10 +146,13 @@ namespace Geeddi
         {
             top = -99f; speed = 0f;
             // The capsule is round underneath, so only the middle part of her feet holds her up.
-            float a = Math.Max(Top(s.x - rules.feet), Math.Max(Top(s.x), Top(s.x + rules.feet)));
-            if (a <= from + 0.12f && a >= to) top = a;
+            for (int i = -1; i <= 1; i++)
+            {
+                float a = Top(s.x + i * rules.feet);
+                if (a <= from + 0.12f && a >= to && a > top) top = a;
+            }
             foreach (var r in thin) if (On(s.x, r.x0, r.x1) && r.top <= from + 0.06f && r.top >= to && r.top > top) top = r.top;
-            foreach (var r in movers) Ride(ref s, r, Motion.PlatformWidth, 2.0f, s.time, from, to, ref top, ref speed);
+            foreach (var r in movers) Ride(ref s, r, Motion.PlatformWidth, Motion.DhowSpeed, s.time, from, to, ref top, ref speed);
             if (s.awake >= 0)
             {
                 var p = paints[s.awake];
@@ -167,11 +170,6 @@ namespace Geeddi
             if (!On(s.x, left, left + w) || r.top > from + 0.06f || r.top < to || r.top <= top) return;
             top = r.top;
             speed = (left - Motion.PlatformLeft(r.x0, r.x1, w, Math.Max(0f, t - Dt), topSpeed)) / Dt;
-        }
-
-        static float Toward(float v, float goal, float by)
-        {
-            return v < goal ? Math.Min(goal, v + by) : Math.Max(goal, v - by);
         }
 
         /// <summary>One physics step. dir is -1, 0 or 1. wake presses the Wake button.</summary>
@@ -205,11 +203,10 @@ namespace Geeddi
             s.grounded = s.vy <= 0.01f && Surface(ref s, s.y, s.y - 0.06f, out top, out speed);
             if (!s.grounded) speed = 0f;
             if (!s.grounded && was) s.vx += s.lastCarry;
-            if (s.grounded && !was && s.fall > rules.hardLanding) s.vx *= rules.landingSlow;
+            if (s.grounded && !was && s.fall > rules.hardLanding) s.vx *= Motion.LandingKeep(s.fall, rules.hardLanding, rules.landingSlow);
             s.fall = s.grounded ? 0f : Math.Max(0f, -s.vy);
 
-            float rate = !s.grounded ? rules.air : dir == 0f ? rules.stop : dir * s.vx < 0f ? rules.turn : rules.accel;
-            s.vx = Toward(s.vx, dir * rules.maxSpeed, rate * Dt);
+            s.vx = Motion.Run(s.vx, dir, s.grounded, rules.maxSpeed, rules.sprint, rules.accel, rules.gain, rules.turn, rules.stop, rules.air, rules.drag, Dt);
             if (jump) s.buffer = rules.buffer;
             s.coyote = s.grounded ? rules.coyote : s.coyote - Dt;
             s.buffer -= Dt;
@@ -236,6 +233,9 @@ namespace Geeddi
             float ny = s.y + s.vy * Dt;
             if (s.vy <= 0f && Surface(ref s, s.y, ny, out top, out speed)) { s.y = top; s.vy = 0f; }
             else s.y = ny;
+            // Falling along a wall pushes her out of it.
+            if (Top(s.x + Half) > s.y + 0.2f && Top(s.x) <= s.y + 0.12f) s.x = Math.Min(s.x, (float)Math.Floor(s.x + Half) - Half);
+            if (Top(s.x - Half) > s.y + 0.2f && Top(s.x) <= s.y + 0.12f) s.x = Math.Max(s.x, (float)Math.Ceiling(s.x - Half) + Half);
 
             Dangers(ref s);
             if (s.x > exitX - 0.6f) s.done = true;
@@ -266,7 +266,7 @@ namespace Geeddi
             }
             if (s.hunter >= 0)
             {
-                s.hunterX += (s.x > hunters[s.hunter].dog + 4.5f ? 8.5f : 4.6f) * Dt;
+                s.hunterX += (s.x > hunters[s.hunter].dog + 4.5f ? 8.5f : Motion.Hunt(s.x - s.hunterX)) * Dt;
                 float g = Top(s.hunterX);
                 if (Math.Abs(s.x - s.hunterX) < 0.95f && (g < -50f || s.y < g + 2.3f)) s.hurt = true;
             }
@@ -362,6 +362,7 @@ namespace Geeddi
         float Score(Plan p, int from, LevelSim.State s)
         {
             bool jumped = from > 0 && jumpedNow;
+            float wasted = 0f; // pushing against a wall costs time, so she jumps now and not later
             for (int i = 0; i < Horizon; i++)
             {
                 float dir; bool jump;
@@ -369,6 +370,7 @@ namespace Geeddi
                 sim.Step(ref s, dir, jump, WakeWanted(s));
                 if (s.hurt) return -1000f + i;
                 if (s.done) return 10000f - i;
+                if (s.grounded && dir != 0f && Math.Abs(s.vx) < 0.05f) wasted += 0.1f;
             }
             // The plan must not end in a hopeless place: from there she lets go and must still be safe.
             float reached = s.x;
@@ -377,7 +379,7 @@ namespace Geeddi
                 sim.Step(ref s, 0f, false, WakeWanted(s));
                 if (s.hurt) return -500f + i;
             }
-            return reached - (p.wait > 0 ? 2f : 0f) - Math.Min(p.wait, 80) * 0.03f - (p.back > 0 ? 2f : 0f) - p.back * 0.05f;
+            return reached - wasted - (p.wait > 0 ? 2f : 0f) - Math.Min(p.wait, 80) * 0.03f - (p.back > 0 ? 2f : 0f) - p.back * 0.05f;
         }
 
         /// <summary>A dog is always worth waking. The others wait until the last one is asleep again.</summary>

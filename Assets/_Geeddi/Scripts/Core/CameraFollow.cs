@@ -4,7 +4,8 @@ namespace Geeddi
 {
     /// <summary>
     /// Follows the player smoothly, looks a little ahead of her, and never shows past the level edges.
-    /// It keeps the height of the ground she stands on, so the view stays calm while she jumps.
+    /// The view stays at the height of the floor, also when she jumps or stands on something high,
+    /// so the floor and its dangers can always be seen. It only rises when she would leave the picture.
     /// In the menus there is no player, and the camera drifts slowly instead.
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -12,15 +13,16 @@ namespace Geeddi
     {
         public PlayerController target;
         public float lookAhead = 1.4f;
-        public float heightAbovePlayer = 1.6f;
-        [Tooltip("The view only rises with a jump when she goes higher than this.")]
-        public float calmHeight = 3.4f;
+        [Tooltip("How far the middle of the picture is above the floor.")]
+        public float heightAboveFloor = 1.6f;
+        [Tooltip("The view rises when her feet are more than this above the middle of the picture.")]
+        public float highest = 2.4f;
         public float smooth = 3.2f;
 
         Camera cam;
         Backdrop backdrop;
         Rect bounds;
-        float shake, drift, standing;
+        float shake, drift, floor;
         Vector3 center;
 
         void Prepare()
@@ -58,7 +60,7 @@ namespace Geeddi
         public void Snap()
         {
             if (target == null) return;
-            standing = target.transform.position.y;
+            floor = target.transform.position.y;
             transform.position = center = Wanted();
         }
 
@@ -84,6 +86,8 @@ namespace Geeddi
             Vector3 want = Wanted();
             float rate = Mathf.Abs(want.x - center.x) > 15f ? 12f : smooth;
             center = Vector3.Lerp(center, want, 1f - Mathf.Exp(-rate * Time.deltaTime));
+            // Never lose her at the top, for example in a high jump beside the antelope.
+            center.y = Mathf.Max(center.y, target.transform.position.y - 3.3f);
             shake -= Time.deltaTime;
             float push = shake > 0f ? Mathf.Sin(shake * 90f) * 0.14f : 0f;
             transform.position = center + new Vector3(push, 0f, 0f);
@@ -93,17 +97,16 @@ namespace Geeddi
         {
             float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
             Vector2 feet = target.transform.position;
-            float x = feet.x + target.Facing * lookAhead;
-            if (target.Grounded || feet.y < standing) standing = feet.y;
-            // On a high place the view goes down a little, so the ground ahead stays above the touch buttons.
-            float low = standing;
-            for (float ahead = -3f; ahead < halfW; ahead += 1f)
+            float x = feet.x + target.Facing * lookAhead + Mathf.Clamp(target.Velocity.x * 0.18f, -1.4f, 1.4f); // sees further ahead when she is fast
+            // The lowest ground in the picture. Over a wide gap the last floor still counts.
+            float low = float.MaxValue;
+            for (float dx = -6f; dx <= 9f; dx += 1f)
             {
-                float ground = GameManager.I != null ? GameManager.I.GroundTop(feet.x + target.Facing * ahead) : float.NaN;
+                float ground = GameManager.I != null ? GameManager.I.GroundTop(feet.x + target.Facing * dx) : float.NaN;
                 if (!float.IsNaN(ground)) low = Mathf.Min(low, ground);
             }
-            float floor = Mathf.Max(Mathf.Lerp(standing, low, 0.6f), standing - 2.2f);
-            float y = Mathf.Max(floor, feet.y - calmHeight) + heightAbovePlayer;
+            if (low < 1000f) floor = low;
+            float y = Mathf.Max(floor + heightAboveFloor, feet.y - highest);
             x = bounds.width > halfW * 2f ? Mathf.Clamp(x, bounds.xMin + halfW, bounds.xMax - halfW) : bounds.center.x;
             y = bounds.height > halfH * 2f ? Mathf.Clamp(y, bounds.yMin + halfH, bounds.yMax - halfH) : bounds.yMin + halfH;
             return new Vector3(x, y, -10f);

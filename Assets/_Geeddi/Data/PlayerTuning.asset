@@ -13,17 +13,20 @@ MonoBehaviour:
   m_Name: PlayerTuning
   m_EditorClassIdentifier: Assembly-CSharp::Geeddi.PlayerTuning
   maxSpeed: 5.2
-  acceleration: 22
-  turnDeceleration: 44
-  stopDeceleration: 26
-  airAcceleration: 15
-  jumpSpeed: 15.3
-  gravityUp: 38
-  gravityDown: 62
+  acceleration: 17
+  sprintSpeed: 7.6
+  sprintAcceleration: 2.6
+  turnDeceleration: 36
+  stopDeceleration: 22
+  airAcceleration: 13
+  airDrag: 8
+  jumpSpeed: 16.1
+  gravityUp: 42
+  gravityDown: 42
   maxFallSpeed: 24
   coyoteTime: 0.1
   jumpBuffer: 0.13
   hardLandingSpeed: 11
-  hardLandingSlow: 0.6
+  hardLandingSlow: 0.7
   lives: 3
   invulnerableTime: 1.6

@@ -9,7 +9,7 @@ namespace Geeddi
     [RequireComponent(typeof(Rigidbody2D))]
     public class MovingPlatform : MonoBehaviour
     {
-        public const float DhowSpeed = 2.0f, HerdSpeed = 2.4f;
+        public const float DhowSpeed = Motion.DhowSpeed, HerdSpeed = 2.4f;
 
         float x0, x1, width, top, topSpeed, startTime;
         Rigidbody2D rb;

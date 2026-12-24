@@ -4,12 +4,12 @@ namespace Geeddi
 {
     /// <summary>
     /// Qori Ismaris. He waits until the player passes his start point, then hunts her along the
-    /// ground. He cannot be fought. Waking a dog painting sends him running.
+    /// ground, and stays close behind when she runs fast. He cannot be fought. Waking a dog painting sends him running.
     /// If she runs past the dog without waking it, he speeds up.
     /// </summary>
     public class Chaser : MonoBehaviour
     {
-        public const float StartGap = 12.5f, RunSpeed = 4.6f, FastSpeed = 8.5f, FleeSpeed = 6.6f;
+        public const float StartGap = 12.5f, FastSpeed = 8.5f, FleeSpeed = 6.6f;
         public const float PastDog = 4.5f, HalfWidth = 0.9f, ReachUp = 2.3f;
 
         enum Mode { Waiting, Hunting, Fleeing, Gone }
@@ -73,7 +73,7 @@ namespace Geeddi
                     visual.SetActive(false);
                 }
             }
-            else x += (player.x > dogX + PastDog ? FastSpeed : RunSpeed) * dt;
+            else x += (player.x > dogX + PastDog ? FastSpeed : Motion.Hunt(player.x - x)) * dt;
 
             float ground = GroundHeight();
             if (!float.IsNaN(ground)) y = Mathf.MoveTowards(y, ground, 14f * dt);

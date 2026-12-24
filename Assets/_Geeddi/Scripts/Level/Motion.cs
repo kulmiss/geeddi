@@ -8,10 +8,49 @@ namespace Geeddi
     /// </summary>
     public static class Motion
     {
-        public const float PlatformWidth = 3f;
+        public const float PlatformWidth = 4f;
+        public const float DhowSpeed = 1.6f;
         public const float HerdWidth = 4.4f;
         public const float WavePeriod = 3.4f;
         public const float WaveHeight = 1.7f;
+
+        /// <summary>
+        /// Her sideways speed after one step. She starts quickly, then keeps gaining speed slowly while
+        /// the arrow is held. In the air she keeps the speed she took off with.
+        /// </summary>
+        public static float Run(float v, float dir, bool grounded, float walk, float sprint, float start, float gain,
+            float turn, float stop, float air, float drag, float dt)
+        {
+            float speed = Math.Abs(v);
+            if (!grounded)
+            {
+                if (dir == 0f) return Toward(v, 0f, drag * dt);
+                return dir * v > 0f && speed >= walk ? v : Toward(v, dir * walk, air * dt);
+            }
+            if (dir == 0f) return Toward(v, 0f, stop * dt);
+            if (dir * v < 0f) return Toward(v, 0f, turn * dt);
+            return speed < walk ? Toward(v, dir * walk, start * dt) : Toward(v, dir * sprint, gain * dt);
+        }
+
+        /// <summary>How much speed is left after a landing. A long fall costs more.</summary>
+        public static float LandingKeep(float fallSpeed, float hard, float most)
+        {
+            if (fallSpeed <= hard) return 1f;
+            return 1f - (1f - most) * Math.Min(1f, (fallSpeed - hard) / 12f);
+        }
+
+        /// <summary>
+        /// Speed of Qori Ismaris. He runs faster when she is far ahead, so he stays close behind her.
+        /// </summary>
+        public static float Hunt(float gap)
+        {
+            return Math.Max(4.6f, Math.Min(7.2f, 4.6f + (gap - 7.5f) * 0.6f));
+        }
+
+        static float Toward(float v, float goal, float by)
+        {
+            return v < goal ? Math.Min(goal, v + by) : Math.Max(goal, v - by);
+        }
 
         /// <summary>Left edge of a platform that glides from x0 to x1 - width and back.</summary>
         public static float PlatformLeft(float x0, float x1, float width, float time, float topSpeed)

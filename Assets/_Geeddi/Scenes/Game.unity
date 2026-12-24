@@ -152,7 +152,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Geeddi.CameraFollow
   target: {fileID: 0}
   lookAhead: 1.4
-  heightAbovePlayer: 2.2
   smooth: 3.2
 --- !u!81 &812745452
 AudioListener:

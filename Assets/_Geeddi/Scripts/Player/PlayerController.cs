@@ -32,7 +32,8 @@ namespace Geeddi
         ContactFilter2D groundFilter;
         readonly RaycastHit2D[] hits = new RaycastHit2D[8];
 
-        float coyote, buffer, fallSpeed, lean, squash, blink, carry, lastCarry;
+        float coyote, buffer, fallSpeed, lean, squash, blink, carry, lastCarry, dustTime;
+        int puff;
         MovingPlatform platform;
 
         const float Height = 1.5f, Width = 0.6f;
@@ -102,20 +103,17 @@ namespace Geeddi
             // Heavy landing: lose some speed and squash.
             if (Grounded && !wasGrounded && fallSpeed > tuning.hardLandingSpeed)
             {
-                v.x *= tuning.hardLandingSlow;
-                squash = 1f;
+                v.x *= Motion.LandingKeep(fallSpeed, tuning.hardLandingSpeed, tuning.hardLandingSlow);
+                squash = Mathf.Clamp01((fallSpeed - 6f) / 12f); // a longer fall bends her knees more
+                puff = 7;
                 Sound.Play("land");
             }
             fallSpeed = Grounded ? 0f : Mathf.Max(0f, -v.y);
 
             // Running. The rate depends on what she is doing.
             float dir = frozen ? 0f : GameInput.Move;
-            float rate;
-            if (!Grounded) rate = tuning.airAcceleration;
-            else if (Mathf.Abs(dir) < 0.01f) rate = tuning.stopDeceleration;
-            else if (dir * v.x < 0f) rate = tuning.turnDeceleration;
-            else rate = tuning.acceleration;
-            v.x = Mathf.MoveTowards(v.x, dir * tuning.maxSpeed, rate * dt);
+            v.x = Motion.Run(v.x, dir, Grounded, tuning.maxSpeed, tuning.sprintSpeed, tuning.acceleration, tuning.sprintAcceleration,
+                tuning.turnDeceleration, tuning.stopDeceleration, tuning.airAcceleration, tuning.airDrag, dt);
 
             bool fast = Mathf.Abs(v.x) > 1.3f;
             Skidding = Grounded && fast && Mathf.Sign(v.x) != (Mathf.Abs(dir) < 0.01f ? 0f : Mathf.Sign(dir));
@@ -168,15 +166,24 @@ namespace Geeddi
         {
             if (visual == null) return;
             Vector2 v = Body.GetVelocity(rb);
-            float run = Mathf.Clamp((v.x - carry) / Mathf.Max(0.01f, tuning.maxSpeed), -1f, 1f);
+            float run = Mathf.Clamp((v.x - carry) / Mathf.Max(0.01f, tuning.maxSpeed), -1.5f, 1.5f); // she leans more at top speed
 
             // Lean into the run, lean back in a skid. Degrees around Z, positive is anticlockwise.
             float target = Skidding ? 17f * Mathf.Sign(v.x) : !Grounded ? -4f * Facing : -11f * run;
             lean = Mathf.Lerp(lean, target, Mathf.Min(1f, dt * 12f));
-            squash = Mathf.Max(0f, squash - dt * 5f);
+            squash = Mathf.Max(0f, squash - dt * 4f);
+
+            // Dust at her feet when she lands, skids or runs at full speed.
+            dustTime -= dt;
+            if (Grounded && dustTime <= 0f && (Skidding && Mathf.Abs(v.x - carry) > 3f || Mathf.Abs(v.x - carry) > tuning.maxSpeed + 1.2f))
+            {
+                puff = Mathf.Max(puff, 1);
+                dustTime = Skidding ? 0.04f : 0.12f;
+            }
+            for (; puff > 0; puff--) Dust.Puff(Feet, Skidding ? Mathf.Sign(v.x) : -Facing * 0.4f);
 
             visual.localRotation = Quaternion.Euler(0f, 0f, lean);
-            visual.localScale = new Vector3(Facing * (1f + squash * 0.22f), 1f - squash * 0.3f, 1f);
+            visual.localScale = new Vector3(Facing * (1f + squash * 0.18f), 1f - squash * 0.26f, 1f);
 
             // Blink while she is safe after being hurt.
             bool show = true;
