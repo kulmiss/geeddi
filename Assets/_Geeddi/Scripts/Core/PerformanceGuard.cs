@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Geeddi
 {
     /// <summary>
-    /// Picks a frame rate that fits the screen. A 60 Hz screen shows 60 frames, a 120 Hz screen 60
-    /// and a 90 Hz screen 90, because asking a 90 Hz screen for 60 really gives 45.
+    /// Picks a frame rate that fits the screen. It asks Android to show this game at 60 Hz. If the phone
+    /// stays at 90 Hz it aims for 90, because asking a 90 Hz screen for 60 frames really gives 45.
     /// If the phone cannot hold it for a while, the game takes the next lower even step, down to
     /// about 30. A steady low rate looks better than an uneven high one.
     /// </summary>
@@ -19,7 +19,37 @@ namespace Geeddi
         void Awake()
         {
             QualitySettings.vSyncCount = 0;
+            AskFor60();
             Fit(ScreenRate());
+        }
+
+        /// <summary>A wish for this game's window only. Android may ignore it, and no phone setting changes.</summary>
+        static void AskFor60()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                {
+                    var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                    activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
+                    {
+                        try
+                        {
+                            using (activity)
+                            using (var window = activity.Call<AndroidJavaObject>("getWindow"))
+                            using (var wishes = window.Call<AndroidJavaObject>("getAttributes"))
+                            {
+                                wishes.Set("preferredRefreshRate", 60f);
+                                window.Call("setAttributes", wishes);
+                            }
+                        }
+                        catch (System.Exception e) { Debug.LogWarning("Geeddi speed: could not ask for 60 Hz. " + e.Message); }
+                    }));
+                }
+            }
+            catch (System.Exception e) { Debug.LogWarning("Geeddi speed: could not ask for 60 Hz. " + e.Message); }
+#endif
         }
 
         static float ScreenRate()
@@ -52,7 +82,14 @@ namespace Geeddi
         {
             float dt = Time.unscaledDeltaTime;
             if (dt > 0.25f) return; // loading or returning from another app
-            if (settle > 0f) { settle -= dt; return; }
+            if (settle > 0f)
+            {
+                settle -= dt;
+                if (settle > 0f) return;
+                float now = ScreenRate();
+                if (Mathf.Abs(now - screenRate) > 5f) Fit(now);
+                return;
+            }
             time += dt;
             frames++;
             if (time < WindowSeconds) return;

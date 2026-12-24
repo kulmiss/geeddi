@@ -113,7 +113,7 @@ namespace Geeddi
             if (CurrentWorld.dark)
             {
                 Color night = Color.Lerp(CurrentWorld.ground, Color.black, 0.4f);
-                night.a = 0.88f;
+                night.a = 0.74f;
                 darkness = Shapes.Make("Darkness", null, Shapes.Darkness, night, respawnPoint, new Vector2(48f, 48f), 40).transform;
             }
             Sound.Music(World);

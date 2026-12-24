@@ -55,6 +55,9 @@ namespace Geeddi
             goRight.onDown = () => GameInput.RightHeld = true;
             goRight.onUp = () => GameInput.RightHeld = false;
 
+            goLeft.partner = goRight;
+            goRight.partner = goLeft;
+
             var jump = Hold(safe, right, new Vector2(-100f, 96f), 150f);
             jump.onDown = GameInput.PressJump;
             jumpText = ButtonText(jump, 28);
