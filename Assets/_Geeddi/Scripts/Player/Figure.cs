@@ -10,7 +10,7 @@ namespace Geeddi
     {
         const float Px = 1f / Ink.PixelsPerUnit;
         Transform backThigh, backShin, frontThigh, frontShin, backArm, backHand, frontArm, frontHand, upper;
-        SpriteRenderer wrap;
+        SpriteRenderer wrap, fold;
         SpriteRenderer[] all;
         float phase;
 
@@ -39,6 +39,7 @@ namespace Geeddi
             else
             {
                 f.wrap = Shapes.Make("Wrap", f.upper, Art.Get("wrapIdle"), cloth, Vector2.zero, Vector2.one, order + 3);
+                f.fold = Shapes.Make("Fold", f.upper, Art.Get("foldIdle"), Shapes.Hex("#ffd28a"), Vector2.zero, Vector2.one, order + 4);
                 Shapes.Make("Head", f.upper, Art.Get("head"), face, Vector2.zero, Vector2.one, order + 4);
             }
             f.frontArm = Limb(f.upper, "arm", man ? face : cloth, order + 5, 3f, 30f);
@@ -72,7 +73,9 @@ namespace Geeddi
             Turn(backArm, wave > 0f ? 0.2f : -swing);
             Turn(backHand, 0.7f);
 
-            if (wrap != null) wrap.sprite = Art.Get(skid ? "wrapSkid" : air || speed > 1.5f ? "wrapRun" : "wrapIdle");
+            if (wrap == null) return;
+            wrap.sprite = Art.Get(skid ? "wrapSkid" : air || speed > 1.5f ? "wrapRun" : "wrapIdle");
+            fold.sprite = Art.Get(skid ? "foldSkid" : air || speed > 1.5f ? "foldRun" : "foldIdle");
         }
 
         static void Leg(Transform thigh, Transform shin, float p, bool front, bool idle, bool air, bool rising, bool skid, float bob)

@@ -35,7 +35,7 @@ These find broken levels and errors. They cannot tell you if the game is fun, so
 
 ```
 Assets/_Geeddi/
-  Scripts/Core      GameManager, camera, input, saving, sound, drawing (Ink, Art, Shapes), Loc (all text), Store
+  Scripts/Core      GameManager, camera, input, saving, sound, drawing (Ink, Art, Scenery, Shapes), Loc (all text), Store
   Scripts/Player    PlayerController (movement), Figure (how she looks)
   Scripts/Level     LevelBuilder, hazards, moving platforms, beads, checkpoints, exit
   Scripts/Enemies   PatrolEnemy, Chaser (Qori Ismaris)

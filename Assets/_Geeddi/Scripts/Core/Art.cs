@@ -33,14 +33,28 @@ namespace Geeddi
             return s;
         }
 
+        static readonly Dictionary<string, Sprite> tiles = new Dictionary<string, Sprite>();
+
         /// <summary>One wide background tile that repeats without a seam.</summary>
         public static Sprite Tile(string name, Func<Ink> draw)
         {
             Sprite s;
-            if (cache.TryGetValue(name, out s) && s != null) return s;
+            if (tiles.TryGetValue(name, out s) && s != null) return s;
             s = draw().ToSprite(name);
-            cache[name] = s;
+            tiles[name] = s;
             return s;
+        }
+
+        /// <summary>Frees the background tiles of the last world. They are large.</summary>
+        public static void ForgetTiles()
+        {
+            foreach (var s in tiles.Values)
+                if (s != null)
+                {
+                    UnityEngine.Object.Destroy(s.texture);
+                    UnityEngine.Object.Destroy(s);
+                }
+            tiles.Clear();
         }
 
         static Ink Draw(string name)
@@ -128,9 +142,18 @@ namespace Geeddi
                 case "dhowSail":
                     return new Ink(-64, -126, 72, 22).Move(-46, -22).Bend(6, -70, 34, -118).Bend(50, -56, 34, -12).Bend(-4, -22, -46, -22).Fill();
                 case "rock":
-                    return new Ink(-86, -128, 86, 4).Move(-76, 2).Bend(-82, -96, -30, -118).Bend(40, -130, 70, -84).Bend(84, -40, 76, 2).Fill();
+                    return new Ink(-90, -132, 90, 4).Move(-80, 3).Bend(-90, -50, -66, -88).Bend(-52, -112, -24, -120).Bend(20, -132, 52, -106)
+                        .Bend(76, -86, 78, -44).Bend(80, -20, 82, 3).Fill().Oval(-70, -4, 16, 9).Oval(72, -4, 14, 10).Lit(3f, 0.7f);
                 case "rockFace":
-                    return new Ink(-70, -114, 70, 0).Move(-64, -10).Bend(-68, -86, -26, -106).Bend(34, -114, 58, -78).Bend(68, -40, 62, -10).Fill();
+                {
+                    var k = new Ink(-74, -122, 74, 2).Move(-60, -8).Bend(-78, -46, -58, -80).Bend(-44, -104, -18, -110).Bend(18, -118, 46, -96)
+                        .Bend(66, -78, 67, -44).Bend(68, -20, 60, -8).Bend(0, 2, -60, -8).Fill();
+                    return k.Haze(-110, 0, 0.72f);
+                }
+                case "rockCracks":
+                    return new Ink(-74, -122, 74, 2).Line(1.1f, -56, -78, -44, -70, -46, -58, -36, -50).Line(1f, 60, -60, 50, -54, 52, -44)
+                        .Line(1.1f, 20, -112, 24, -102, 18, -94).Line(1f, -52, -20, -38, -16, -30, -20).Line(1f, 30, -10, 40, -18, 52, -16)
+                        .Oval(-30, -100, 1.6f, 1.2f).Oval(44, -84, 1.6f, 1.2f).Oval(-58, -40, 1.4f, 1.6f).Oval(8, -9, 1.8f, 1.1f);
                 case "wave":
                     return new Ink(-24, -66, 24, 4).Move(-23, 4).Bend(-16, -20, -8, -40).Bend(-2, -62, 14, -60).Bend(4, -52, 8, -38).Bend(14, -18, 23, 4).Fill();
                 case "heart":
@@ -140,6 +163,71 @@ namespace Geeddi
                 case "gear":
                     return new Ink(-16, -16, 16, 16).Line(3.5f, -11, -5, 11, -5).Line(3.5f, -11, 6, 11, 6).Oval(5, -5, 5, 5).Oval(-5, 6, 5, 5);
                 case "lock": return new Ink(-16, -18, 16, 14).Block(-10, -3, 20, 15).Curve(4, -6, -3, -7, -15, 0, -15).Curve(4, 0, -15, 7, -15, 6, -3);
+                case "window": return new Ink(-6, -20, 6, 0).Arch(-5, 0, 10, 18);
+                case "door": return new Ink(-46, -146, 46, 0).Arch(-43, 0, 86, 142);
+                case "ring":
+                {
+                    // A thin circle, for the touch buttons.
+                    var k = new Ink(-16, -16, 16, 16, 8f);
+                    for (int i = 0; i < 48; i++)
+                    {
+                        float a = i / 48f * Mathf.PI * 2f, b = (i + 1) / 48f * Mathf.PI * 2f;
+                        k.Line(0.7f, Mathf.Cos(a) * 15.4f, Mathf.Sin(a) * 15.4f, Mathf.Cos(b) * 15.4f, Mathf.Sin(b) * 15.4f);
+                    }
+                    return k;
+                }
+                // Small things on and in the ground. Three kinds of each.
+                case "tuft":
+                {
+                    var k = new Ink(-14, -14, 14, 2);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float r = Scenery.Rnd(frame * 20 + i), x = (i - 4) * 1.5f;
+                        k.Curve(1.1f, x, 2, x * 1.2f, -5 * r, x * 1.6f + (r - 0.4f) * 5, -3 - 9 * r);
+                    }
+                    return k;
+                }
+                case "pebble":
+                {
+                    var k = new Ink(-14, -8, 14, 2);
+                    for (int i = 0; i < 3 + frame; i++)
+                    {
+                        float r = 1.5f + 2.6f * Scenery.Rnd(frame * 9 + i), x = -9 + i * 5.4f;
+                        k.Oval(x, -r * 0.4f, r * 1.3f, r);
+                    }
+                    return k;
+                }
+                case "earth":
+                {
+                    var k = new Ink(-40, -20, 40, 20);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float a = Scenery.Rnd(frame * 30 + i), b = Scenery.Rnd(frame * 30 + i + 10), c = Scenery.Rnd(frame * 30 + i + 20);
+                        k.Oval(-34 + 68 * a, -16 + 32 * b, 1.5f + 4 * c * c, 1.2f + 2.4f * c * c, a - 0.5f);
+                    }
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float y = -10 + 18 * Scenery.Rnd(frame * 7 + i + 90);
+                        k.Curve(0.9f, -36, y, -6, y - 6 + 12 * Scenery.Rnd(frame + i * 3), 34, y + 2);
+                    }
+                    return k;
+                }
+                case "edge":
+                {
+                    // Light that fades into the ground.
+                    var k = new Ink(0, 0, 32, 14, 2f);
+                    for (int y = 0; y < 14; y++) k.Block(0, y, 32, 14 - y, Mathf.Pow(1f - y / 14f, 2.2f));
+                    return k;
+                }
+                case "flame":
+                {
+                    float f = swing * 3f;
+                    return new Ink(-14, -44, 14, 2).Move(-11, -2).Bend(-15, -20, f, -40).Bend(15, -18, 11, -2).Bend(0, 4, -11, -2).Fill();
+                }
+                case "gleam": return new Ink(-7, -7, 7, 7).Curve(1.5f, -4.3f, -1.6f, -3.4f, -4.2f, -0.6f, -4.5f);
+                case "foldIdle": return new Ink(-40, -54, 12, -16).Curve(1.2f, -4, -33, -9, -30, -15, -28.5f);
+                case "foldRun": return new Ink(-40, -54, 12, -16).Curve(1.2f, -4, -33, -14, -29, -29, -30.5f);
+                case "foldSkid": return new Ink(-40, -54, 12, -16).Curve(1.2f, -4, -33, -9, -34, -12, -42);
                 // The girl and her family.
                 case "limb": return new Ink(-3, -3, 3, 11).Line(4, 0, 0, 0, 8.5f);
                 case "arm": return new Ink(-3, -3, 3, 9).Line(3, 0, 0, 0, 6.5f);

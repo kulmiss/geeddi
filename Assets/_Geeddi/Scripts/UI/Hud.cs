@@ -15,6 +15,7 @@ namespace Geeddi
         HoldButton wakeButton;
         string lastHint = "";
 
+        static readonly Color Soft = new Color(1f, 0.93f, 0.8f, 0.8f);
         static readonly Color Lost = new Color(1f, 0.92f, 0.8f, 0.25f);
 
         public static Hud Create(GameManager game)
@@ -45,28 +46,28 @@ namespace Geeddi
             hintPanel.gameObject.SetActive(false);
 
             Vector2 left = Vector2.zero, right = new Vector2(1f, 0f);
-            var goLeft = Hold(safe, left, new Vector2(120f, 120f), 170f);
-            UiKit.Icon(goLeft.transform, "arrow", UiKit.Dark, new Vector2(0.5f, 0.5f), Vector2.zero, 80f).transform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            var goLeft = Hold(safe, left, new Vector2(92f, 84f), 128f);
+            UiKit.Icon(goLeft.transform, "arrow", Soft, new Vector2(0.5f, 0.5f), Vector2.zero, 58f).transform.localRotation = Quaternion.Euler(0f, 0f, 180f);
             goLeft.onDown = () => GameInput.LeftHeld = true;
             goLeft.onUp = () => GameInput.LeftHeld = false;
-            var goRight = Hold(safe, left, new Vector2(320f, 120f), 170f);
-            UiKit.Icon(goRight.transform, "arrow", UiKit.Dark, new Vector2(0.5f, 0.5f), Vector2.zero, 80f);
+            var goRight = Hold(safe, left, new Vector2(250f, 84f), 128f);
+            UiKit.Icon(goRight.transform, "arrow", Soft, new Vector2(0.5f, 0.5f), Vector2.zero, 58f);
             goRight.onDown = () => GameInput.RightHeld = true;
             goRight.onUp = () => GameInput.RightHeld = false;
 
-            var jump = Hold(safe, right, new Vector2(-135f, 135f), 200f);
+            var jump = Hold(safe, right, new Vector2(-100f, 96f), 150f);
             jump.onDown = GameInput.PressJump;
-            jumpText = ButtonText(jump, 34);
-            wakeButton = Hold(safe, right, new Vector2(-345f, 110f), 156f);
+            jumpText = ButtonText(jump, 28);
+            wakeButton = Hold(safe, right, new Vector2(-262f, 78f), 118f);
             wakeButton.onDown = GameInput.PressWake;
-            wakeText = ButtonText(wakeButton, 30);
+            wakeText = ButtonText(wakeButton, 24);
 
             UiKit.IconButton(safe, "pause", topRight, new Vector2(-64f, -58f), 0f, game.Pause);
         }
 
         static Text ButtonText(HoldButton b, int size)
         {
-            var t = UiKit.Label(b.transform, "", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 80f), size, TextAnchor.MiddleCenter, UiKit.Dark);
+            var t = UiKit.Label(b.transform, "", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 80f), size, TextAnchor.MiddleCenter, Soft);
             t.fontStyle = FontStyle.Bold;
             return t;
         }
@@ -74,7 +75,11 @@ namespace Geeddi
         static HoldButton Hold(Transform parent, Vector2 anchor, Vector2 pos, float size)
         {
             var rt = UiKit.Box("Touch Button", parent, anchor, anchor, pos, new Vector2(size, size));
-            rt.gameObject.AddComponent<Image>().sprite = Shapes.Circle;
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = Shapes.Circle;
+            // The part that feels the thumb is bigger than the part you see.
+            img.raycastPadding = new Vector4(-14f, -40f, -14f, -30f);
+            UiKit.Icon(rt, "ring", new Color(1f, 0.93f, 0.8f, 0.45f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
             return rt.gameObject.AddComponent<HoldButton>();
         }
 
@@ -100,6 +105,10 @@ namespace Geeddi
             hintPanel.gameObject.SetActive(text.Length > 0);
         }
 
-        public void SetWakeReady(bool ready) { wakeButton.SetReady(ready); }
+        public void SetWakeReady(bool ready)
+        {
+            wakeButton.SetReady(ready);
+            wakeText.color = ready ? UiKit.Dark : new Color(1f, 0.93f, 0.8f, 0.45f);
+        }
     }
 }

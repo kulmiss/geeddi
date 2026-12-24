@@ -10,7 +10,7 @@ namespace Geeddi
             var go = new GameObject("Exit");
             go.transform.SetParent(parent, false);
             go.transform.position = bottomCentre;
-            Shapes.Make("Glow", go.transform, Shapes.Circle, new Color(1f, 0.84f, 0.51f, 0.16f), new Vector2(0f, 1.4f), new Vector2(4.4f, 4.4f), 1);
+            Shapes.Make("Glow", go.transform, Shapes.Glow, new Color(1f, 0.84f, 0.51f, 0.7f), new Vector2(0f, 1.4f), new Vector2(7.5f, 7f), 1);
             Arch(go.transform, Shapes.Hex("#3b1c49"), 2.0f, 3.1f, 2);
             Arch(go.transform, Shapes.Hex("#ffb04f"), 1.4f, 2.6f, 3);
             Arch(go.transform, Shapes.Hex("#ffeccb"), 0.8f, 2.1f, 4);

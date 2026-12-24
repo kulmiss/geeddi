@@ -433,7 +433,7 @@ namespace Geeddi
             Shapes.Make("House", t, Shapes.Square, wall, new Vector2(45.5f, 2.9f), new Vector2(7.6f, 5.8f), 3);
             for (int i = 0; i < 8; i++) Shapes.Make("Top", t, Shapes.Square, wall, new Vector2(42.1f + i * 0.97f, 6f), new Vector2(0.5f, 0.4f), 3);
             Shapes.Make("Light", t, Shapes.Glow, new Color(1f, 0.75f, 0.35f, 0.7f), new Vector2(45f, 2f), new Vector2(11f, 9f), 4);
-            var door = Art.Tile("door", () => new Ink(-46, -146, 46, 0).Arch(-43, 0, 86, 142));
+            var door = Art.Get("door");
             Shapes.Make("Door", t, door, Shapes.Hex("#ffb04f"), new Vector2(45f, 0f), Vector2.one, 5);
             Shapes.Make("DoorLight", t, door, Shapes.Hex("#ffeccb"), new Vector2(45f, 0f), new Vector2(0.68f, 0.85f), 6);
             Person(stage, 45.6f, 2f, -1, 0f, 0f, true, "#ffab4a");

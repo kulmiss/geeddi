@@ -16,9 +16,11 @@ namespace Geeddi
         readonly float left, top, scale;
         readonly int w, h;
         readonly float[] cover;
+        float[] tone; // brightness of each point, made only when a drawing needs light and shade
         readonly List<Vector2> path = new List<Vector2>();
+        readonly List<float> cuts = new List<float>();
 
-        public Ink(float x0, float y0, float x1, float y1, float textureScale = 2f)
+        public Ink(float x0, float y0, float x1, float y1, float textureScale = 4f)
         {
             left = x0; top = y0; scale = textureScale;
             w = Mathf.Max(1, Mathf.CeilToInt((x1 - x0) * scale));
@@ -93,6 +95,62 @@ namespace Geeddi
             }
         }
 
+        // ---------- light and shade ----------
+
+        /// <summary>A soft patch without an edge, for mist and clouds.</summary>
+        public Ink Soft(float cx, float cy, float rx, float ry, float strength)
+        {
+            int ax, ay, bx, by;
+            Range(cx - rx, cy - ry, cx + rx, cy + ry, out ax, out ay, out bx, out by);
+            for (int y = ay; y < by; y++)
+            for (int x = ax; x < bx; x++)
+            {
+                float u = (left + (x + 0.5f) / scale - cx) / rx, v = (top + (y + 0.5f) / scale - cy) / ry;
+                float d = 1f - u * u - v * v;
+                if (d <= 0f) continue;
+                int i = y * w + x;
+                float a = d * d * strength;
+                cover[i] = cover[i] + a * (1f - cover[i]);
+            }
+            return this;
+        }
+
+        /// <summary>
+        /// Sunlight from the upper right: edges on that side keep the full colour and the rest is darker.
+        /// body is the brightness of the unlit part. Call it after everything is drawn.
+        /// </summary>
+        public Ink Lit(float width, float body)
+        {
+            tone = new float[w * h];
+            int by = Mathf.Max(1, Mathf.RoundToInt(width * scale)), bx = Mathf.Max(1, by * 2 / 3);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = y * w + x;
+                if (cover[i] <= 0f) continue;
+                float behind = 0f; // how much of the drawing lies between this point and the light
+                if (y - by >= 0) behind = cover[(y - by) * w + Mathf.Min(w - 1, x + bx)];
+                tone[i] = Mathf.Lerp(1f, body, behind);
+            }
+            return this;
+        }
+
+        /// <summary>Makes the lower part paler or darker, like haze over the land.</summary>
+        public Ink Haze(float fromY, float toY, float bottom)
+        {
+            if (tone == null)
+            {
+                tone = new float[w * h];
+                for (int i = 0; i < tone.Length; i++) tone[i] = 1f;
+            }
+            for (int y = 0; y < h; y++)
+            {
+                float t = Mathf.Lerp(1f, bottom, Mathf.InverseLerp(fromY, toY, top + (y + 0.5f) / scale));
+                for (int x = 0; x < w; x++) tone[y * w + x] *= t;
+            }
+            return this;
+        }
+
         // ---------- filled paths ----------
 
         public Ink Move(float x, float y) { path.Clear(); path.Add(new Vector2(x, y)); return this; }
@@ -116,17 +174,32 @@ namespace Geeddi
             }
             int ax, ay, bx, by;
             Range(x0, y0, x1, y1, out ax, out ay, out bx, out by);
+            // Two lines through every row of points. Between each pair of crossings the path is filled.
+            var hits = new int[bx - ax + 1];
             for (int y = ay; y < by; y++)
-            for (int x = ax; x < bx; x++)
             {
-                int inside = 0;
-                for (int k = 0; k < 4; k++)
+                System.Array.Clear(hits, 0, hits.Length);
+                for (int k = 0; k < 2; k++)
                 {
-                    float px = left + (x + ((k & 1) == 0 ? 0.25f : 0.75f)) / scale;
-                    float py = top + (y + (k < 2 ? 0.25f : 0.75f)) / scale;
-                    if (Inside(px, py)) inside++;
+                    float py = top + (y + 0.25f + 0.5f * k) / scale;
+                    cuts.Clear();
+                    for (int i = 0, j = path.Count - 1; i < path.Count; j = i++)
+                    {
+                        Vector2 a = path[i], b = path[j];
+                        if ((a.y > py) != (b.y > py)) cuts.Add((b.x - a.x) * (py - a.y) / (b.y - a.y) + a.x);
+                    }
+                    cuts.Sort();
+                    for (int c = 0; c + 1 < cuts.Count; c += 2)
+                    {
+                        // In half points, so each point can be half filled from the side.
+                        int from = Mathf.CeilToInt(((cuts[c] - left) * scale - ax) * 2f - 0.5f);
+                        int to = Mathf.CeilToInt(((cuts[c + 1] - left) * scale - ax) * 2f - 0.5f);
+                        from = Mathf.Max(from, 0);
+                        to = Mathf.Min(to, (bx - ax) * 2);
+                        for (int q = from; q < to; q++) hits[q >> 1]++;
+                    }
                 }
-                if (inside > 0) Put(x, y, inside * 0.25f);
+                for (int x = ax; x < bx; x++) if (hits[x - ax] > 0) Put(x, y, hits[x - ax] * 0.25f);
             }
             return this;
         }
@@ -141,6 +214,20 @@ namespace Geeddi
         public Ink Block(float x, float y, float width, float height)
         {
             return Poly(x, y, x + width, y, x + width, y + height, x, y + height);
+        }
+
+        /// <summary>A block that is partly see-through.</summary>
+        public Ink Block(float x, float y, float width, float height, float strength)
+        {
+            int ax, ay, bx, by;
+            Range(x, y, x + width, y + height, out ax, out ay, out bx, out by);
+            for (int py = ay; py < by; py++)
+            for (int px = ax; px < bx; px++)
+            {
+                float my = top + (py + 0.5f) / scale;
+                if (my >= y && my < y + height) cover[py * w + px] = strength;
+            }
+            return this;
         }
 
         /// <summary>A doorway or window with a round top. (x, y) is its bottom-left corner.</summary>
@@ -166,17 +253,6 @@ namespace Geeddi
             return this;
         }
 
-        bool Inside(float x, float y)
-        {
-            bool inside = false;
-            for (int i = 0, j = path.Count - 1; i < path.Count; j = i++)
-            {
-                Vector2 a = path[i], b = path[j];
-                if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
-            }
-            return inside;
-        }
-
         static Vector2 Quad(Vector2 a, Vector2 c, Vector2 b, float t)
         {
             float u = 1f - t;
@@ -191,7 +267,11 @@ namespace Geeddi
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
-                px[(h - 1 - y) * w + x] = new Color32(255, 255, 255, (byte)(cover[y * w + x] * 255f));
+            {
+                int i = y * w + x;
+                byte v = tone == null ? (byte)255 : (byte)(Mathf.Clamp01(tone[i]) * 255f);
+                px[(h - 1 - y) * w + x] = new Color32(v, v, v, (byte)(cover[i] * 255f));
+            }
             tex.SetPixels32(px);
             tex.Apply(false, true);
             var pivot = new Vector2(-left * scale / w, 1f + top * scale / h);

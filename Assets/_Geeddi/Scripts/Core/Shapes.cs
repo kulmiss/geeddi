@@ -114,13 +114,25 @@ namespace Geeddi
             }
         }
 
+        static Sprite bigCircle;
+
+        /// <summary>A circle that stays sharp at a large size, for the sun and the moon.</summary>
+        public static Sprite BigCircle
+        {
+            get
+            {
+                if (bigCircle == null) bigCircle = new Ink(-16f, -16f, 16f, 16f, 14f).Oval(0f, 0f, 15.9f, 15.9f).ToSprite("BigCircle");
+                return bigCircle;
+            }
+        }
+
         public static Sprite Circle
         {
             get
             {
                 if (circle == null)
                 {
-                    const int n = 64;
+                    const int n = 128;
                     var tex = NewTexture(n, n, FilterMode.Bilinear);
                     var px = new Color32[n * n];
                     float r = n * 0.5f;
@@ -232,10 +244,13 @@ namespace Geeddi
             return sr;
         }
 
+        /// <summary>A colour from text such as "#ffb04f".</summary>
         public static Color Hex(string hex)
         {
-            Color c;
-            return ColorUtility.TryParseHtmlString(hex, out c) ? c : Color.magenta;
+            int n;
+            if (hex == null || hex.Length != 7 || !int.TryParse(hex.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out n))
+                return Color.magenta;
+            return new Color((n >> 16 & 255) / 255f, (n >> 8 & 255) / 255f, (n & 255) / 255f);
         }
     }
 }

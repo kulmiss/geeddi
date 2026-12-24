@@ -121,19 +121,55 @@ namespace Geeddi
                     while (x < width && At(x, y) == '#' && At(x, y + 1) != '#') x++;
                     Strip(from, x, y + 1f);
                     if (world.style == WorldStyle.Town) Windows(from, x, y);
+                    Details(from, x, y);
                 }
             }
         }
 
         void Strip(float x0, float x1, float top)
         {
+            Color shine = world.rim;
+            shine.a = 0.4f;
+            Shapes.Make("Shine", Root, Art.Get("edge"), shine, new Vector2(x0, top), new Vector2(x1 - x0, 1f), 2);
             Shapes.Make("Edge", Root, Shapes.Square, world.rim, new Vector2((x0 + x1) * 0.5f, top - 0.05f), new Vector2(x1 - x0, 0.1f), 2);
+        }
+
+        /// <summary>Grass, stones and earth, so the ground is not an empty dark block.</summary>
+        void Details(int x0, int x1, int y)
+        {
+            float top = y + 1f;
+            int seed = x0 * 13 + y * 7;
+            bool grass = world.style != WorldStyle.Cave && world.style != WorldStyle.Town;
+            for (float x = x0 + 0.7f; x < x1 - 0.6f; x += 1.1f + 1.3f * Scenery.Rnd(seed))
+            {
+                seed++;
+                int kind = (int)(Scenery.Rnd(seed + 50) * 2.99f), column = Mathf.FloorToInt(x);
+                // Keep clear of thorns, so nothing harmless looks dangerous.
+                if (Danger(column - 1, y + 1) || Danger(column, y + 1) || Danger(column + 1, y + 1)) continue;
+                bool stone = !grass || Scenery.Rnd(seed + 90) < 0.25f;
+                Shapes.Make("Detail", Root, Art.Get((stone ? "pebble" : "tuft") + kind), world.ground, new Vector2(x, top), Vector2.one, 1);
+            }
+            Color earth = world.rim;
+            for (float x = x0 + 1.3f; x < x1 - 1.2f; x += 2.1f)
+                for (int row = 0; row < 3; row++)
+                {
+                    seed++;
+                    float deep = 0.85f + row * 1.25f + 0.4f * Scenery.Rnd(seed + 9);
+                    earth.a = 0.14f - 0.035f * row;
+                    Shapes.Make("Earth", Root, Art.Get("earth" + (int)(Scenery.Rnd(seed) * 2.99f)), earth, new Vector2(x, top - deep), Vector2.one, 2);
+                }
+        }
+
+        bool Danger(int x, int y)
+        {
+            char c = At(x, y);
+            return c == '^' || c == 'v';
         }
 
         void Windows(int x0, int x1, int y)
         {
             if (y < 1) return;
-            var window = Art.Tile("window", () => new Ink(-6, -20, 6, 0).Arch(-5, 0, 10, 18));
+            var window = Art.Get("window");
             for (int x = x0 + 1; x < x1 - 1; x += 3)
                 if ((x * 7 + y) % 5 != 0)
                     Shapes.Make("Window", Root, window, Shapes.Hex("#ffbf66"), new Vector2(x + 0.5f, y - 0.6f), Vector2.one, 2);

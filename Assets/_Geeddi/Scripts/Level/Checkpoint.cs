@@ -20,9 +20,9 @@ namespace Geeddi
             var cp = go.AddComponent<Checkpoint>();
             cp.flame = new GameObject("Flame");
             cp.flame.transform.SetParent(go.transform, false);
-            Shapes.Make("Glow", cp.flame.transform, Shapes.Circle, new Color(1f, 0.67f, 0.31f, 0.2f), new Vector2(0f, 0.6f), new Vector2(2.6f, 2.6f), 3);
-            Shapes.Make("Outer", cp.flame.transform, Shapes.Triangle, Shapes.Hex("#ff7a2f"), new Vector2(0f, 0.62f), new Vector2(0.62f, 0.95f), 5);
-            Shapes.Make("Inner", cp.flame.transform, Shapes.Triangle, Shapes.Hex("#ffd66b"), new Vector2(0f, 0.45f), new Vector2(0.34f, 0.6f), 6);
+            Shapes.Make("Glow", cp.flame.transform, Shapes.Glow, new Color(1f, 0.67f, 0.31f, 0.6f), new Vector2(0f, 0.7f), new Vector2(5f, 4.4f), 3);
+            Flipbook.Add(Shapes.Make("Outer", cp.flame.transform, Art.Get("flame1"), Shapes.Hex("#ff7a2f"), new Vector2(0f, 0.12f), new Vector2(0.8f, 0.8f), 5), "flame", 7f);
+            Flipbook.Add(Shapes.Make("Inner", cp.flame.transform, Art.Get("flame1"), Shapes.Hex("#ffd66b"), new Vector2(0f, 0.12f), new Vector2(0.45f, 0.5f), 6), "flame", 9f);
             cp.flame.SetActive(false);
             var box = go.AddComponent<BoxCollider2D>();
             box.isTrigger = true;

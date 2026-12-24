@@ -31,11 +31,12 @@ namespace Geeddi
             p.data = data;
 
             string art = ArtName(data.power);
-            Shapes.Make("Rock", go.transform, Art.Get("rock"), Color.Lerp(data.rock, Color.black, 0.65f), Vector2.zero, Vector2.one, -6);
+            Shapes.Make("Rock", go.transform, Art.Get("rock"), Color.Lerp(data.rock, Color.black, 0.55f), Vector2.zero, Vector2.one, -6);
             Shapes.Make("Face", go.transform, Art.Get("rockFace"), data.rock, Vector2.zero, Vector2.one, -5);
+            Shapes.Make("Cracks", go.transform, Art.Get("rockCracks"), Color.Lerp(data.rock, Color.black, 0.45f), Vector2.zero, Vector2.one, -5);
             p.ring = Shapes.Make("Ring", go.transform, Shapes.Glow, new Color(1f, 0.94f, 0.79f, 0f), new Vector2(0f, 1.8f), new Vector2(5.6f, 4.6f), -4);
             // The drawings have their back at y = 0, so they are lifted onto the rock face.
-            p.wallArt = Shapes.Make("Art", go.transform, Art.Get(art), data.paint, new Vector2(-1.3f, 1.95f), new Vector2(0.95f, 0.95f), -3);
+            p.wallArt = Shapes.Make("Art", go.transform, Art.Get(art), data.paint, new Vector2(-1.15f, 1.85f), new Vector2(0.8f, 0.8f), -3);
 
             p.alive = new GameObject("Alive");
             p.alive.transform.SetParent(parent, false);
