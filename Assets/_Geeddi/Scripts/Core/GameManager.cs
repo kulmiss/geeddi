@@ -70,7 +70,7 @@ namespace Geeddi
             screens = Screens.Create(this);
             State = GameState.Menu;
             hud.Show(false);
-            screens.Open(Page.Splash);
+            screens.Open(Page.Main);
         }
 
         void OnDestroy()

@@ -71,7 +71,7 @@ namespace Geeddi
                 yield break;
             }
 
-            var pages = new[] { Page.Splash, Page.Main, Page.Story, Page.Map, Page.Unlock, Page.Levels, Page.Settings, Page.Ending };
+            var pages = new[] { Page.Main, Page.Story, Page.Map, Page.Unlock, Page.Levels, Page.Settings, Page.Ending };
             foreach (var page in pages)
             {
                 game.ScreensForTest.Open(page);
@@ -83,12 +83,6 @@ namespace Geeddi
             for (int w = 0; w < game.database.worlds.Length; w++)
                 for (int l = 0; l < game.database.worlds[w].levels.Length; l++)
                     yield return PlayLevel(game, w, l);
-
-            // The first screen once more: its first picture can be taken before Unity has prepared the shaders.
-            game.LeaveLevel();
-            game.ScreensForTest.Open(Page.Splash);
-            for (int i = 0; i < 40; i++) yield return null;
-            Shot("screen_Splash_again");
 
             Finish(stuck.Count == 0 ? "all levels finished" : "not finished: " + string.Join(", ", stuck.ToArray()));
         }

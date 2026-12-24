@@ -16,7 +16,6 @@ namespace Geeddi
         {
             // Menus
             { "The journey home", "" },
-            { "Tap to start", "" },
             { "Play", "" },
             { "Story", "" },
             { "Settings", "" },

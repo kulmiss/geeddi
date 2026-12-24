@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace Geeddi
 {
-    public enum Page { Splash, Main, Story, Map, Unlock, Levels, Settings, Pause, GameOver, LevelComplete, Ending }
+    public enum Page { Main, Story, Map, Unlock, Levels, Settings, Pause, GameOver, LevelComplete, Ending }
 
     /// <summary>
     /// Every screen except the game itself. Open(page) throws the old screen away and builds the
@@ -54,7 +54,6 @@ namespace Geeddi
             root = UiKit.Box(next.ToString(), transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             switch (next)
             {
-                case Page.Splash: Splash(); break;
                 case Page.Main: Main(); break;
                 case Page.Story: Story(); break;
                 case Page.Map: Map(); break;
@@ -157,18 +156,6 @@ namespace Geeddi
         const string Red = "#d8362f";
 
         // ---------- the screens ----------
-
-        void Splash()
-        {
-            var stage = Stage(0);
-            Person(stage, 43.4f, 1.9f, 1, 0f, 0f, false, Red);
-            game.ShowPicture(0, 0f, stage);
-            // Left of the sun, so the letters stay easy to read.
-            ((RectTransform)Title("Geeddi", 190f, 130).transform).anchoredPosition = new Vector2(-270f, 190f);
-            ((RectTransform)Line(Loc.T("Tap to start"), 80f).transform).anchoredPosition = new Vector2(-270f, 80f);
-            var all = UiKit.Panel(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.clear, false);
-            UiKit.Clickable(all, () => Open(Page.Main));
-        }
 
         void Main()
         {
