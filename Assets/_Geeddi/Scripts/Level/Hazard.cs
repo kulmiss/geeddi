@@ -15,7 +15,8 @@ namespace Geeddi
             string art = world.style == WorldStyle.Cave ? "spike" : "thorn";
             var h = Make(parent, bottomCentre, new Vector2(0.8f, 0.45f), new Vector2(0f, 0.25f));
             Shapes.Make("Dark", h.transform, Art.Get(art), world.hazard, Vector2.zero, Vector2.one, 4);
-            Shapes.Make("Tip", h.transform, Art.Get(art + "Hot"), world.hazardTip, Vector2.zero, Vector2.one, 5);
+            // In a dark cave the tips shine through the darkness, so nobody runs into spikes they cannot see.
+            Shapes.Make("Tip", h.transform, Art.Get(art + "Hot"), world.hazardTip, Vector2.zero, Vector2.one, world.dark ? 41 : 5);
             return h;
         }
 
