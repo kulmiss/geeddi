@@ -95,7 +95,15 @@ namespace Geeddi
             Vector2 feet = target.transform.position;
             float x = feet.x + target.Facing * lookAhead;
             if (target.Grounded || feet.y < standing) standing = feet.y;
-            float y = Mathf.Max(standing, feet.y - calmHeight) + heightAbovePlayer;
+            // On a high place the view goes down a little, so the ground ahead stays above the touch buttons.
+            float low = standing;
+            for (float ahead = -3f; ahead < halfW; ahead += 1f)
+            {
+                float ground = GameManager.I != null ? GameManager.I.GroundTop(feet.x + target.Facing * ahead) : float.NaN;
+                if (!float.IsNaN(ground)) low = Mathf.Min(low, ground);
+            }
+            float floor = Mathf.Max(Mathf.Lerp(standing, low, 0.6f), standing - 2.2f);
+            float y = Mathf.Max(floor, feet.y - calmHeight) + heightAbovePlayer;
             x = bounds.width > halfW * 2f ? Mathf.Clamp(x, bounds.xMin + halfW, bounds.xMax - halfW) : bounds.center.x;
             y = bounds.height > halfH * 2f ? Mathf.Clamp(y, bounds.yMin + halfH, bounds.yMax - halfH) : bounds.yMin + halfH;
             return new Vector3(x, y, -10f);
