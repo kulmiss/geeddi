@@ -37,6 +37,24 @@ namespace Geeddi
             }
         }
 
+        void OnEnable() { AudioSettings.OnAudioConfigurationChanged += StartAgain; }
+        void OnDisable() { AudioSettings.OnAudioConfigurationChanged -= StartAgain; }
+
+        /// <summary>
+        /// Other headphones or a loudspeaker were connected. Unity then stops everything that plays and
+        /// may lose sounds that were made in code, so they are made again.
+        /// </summary>
+        void StartAgain(bool deviceChanged)
+        {
+            foreach (var c in clips.Values) if (c != null) Destroy(c);
+            foreach (var c in songs.Values) if (c != null) Destroy(c);
+            clips.Clear();
+            songs.Clear();
+            int world = playing;
+            playing = -1;
+            if (world >= 0) Music(world);
+        }
+
         /// <summary>Plays: jump, land, bead, hurt, fall, splash, wake, nothing, fire, win, click, howl.</summary>
         public static void Play(string name)
         {
