@@ -20,10 +20,38 @@ namespace Geeddi.EditorTools
             ready &= Need(!Store.TestMode, "Payments are not connected: Store.TestMode is still true, so everyone would get all worlds for free.");
             ready &= Need(PlayerSettings.Android.useCustomKeystore && !string.IsNullOrEmpty(PlayerSettings.Android.keystoreName),
                 "No release keystore is chosen in Project Settings > Player > Publishing Settings.");
+            int sdk = TargetSdk();
+            ready &= Need(sdk == 0 || sdk >= NeededSdk, "Google Play wants Android API " + NeededSdk + " or higher, and this build would aim for " + sdk + ".");
+            if (sdk == 0) Debug.LogWarning("Geeddi release: could not see which Android SDK is installed. Check that it is API " + NeededSdk + " or higher.");
+#if UNITY_6000_0_OR_NEWER
+            var android = UnityEditor.Build.NamedBuildTarget.Android;
+#else
+            var android = BuildTargetGroup.Android;
+#endif
+            ready &= Need(PlayerSettings.GetScriptingBackend(android) == ScriptingImplementation.IL2CPP
+                && (PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) != 0, "Google Play wants a 64-bit game. Run Geeddi > Set Up Project.");
+            ready &= Need(!EditorUserBuildSettings.development, "Development Build is on. Turn it off in the build settings.");
             if (Loc.MissingSomali > 0)
                 Debug.LogWarning("Geeddi release: " + Loc.MissingSomali + " sentences have no Somali text yet. English is shown for them.");
             Debug.Log("Geeddi release: " + (ready ? "ready to build." : "not ready yet, see the warnings above."));
             return ready;
+        }
+
+        /// <summary>What Google Play asked of new apps in December 2026 (see docs/RELEASE.md).</summary>
+        const int NeededSdk = 36;
+
+        /// <summary>The Android version the build will aim for, or 0 when it cannot be seen.</summary>
+        static int TargetSdk()
+        {
+            int chosen = (int)PlayerSettings.Android.targetSdkVersion;
+            if (chosen > 0) return chosen;
+            // Automatic: the newest one installed with Unity.
+            string folder = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines/AndroidPlayer/SDK/platforms");
+            int newest = 0, version;
+            if (Directory.Exists(folder))
+                foreach (string path in Directory.GetDirectories(folder, "android-*"))
+                    if (int.TryParse(Path.GetFileName(path).Substring(8).Split('.')[0], out version)) newest = Mathf.Max(newest, version);
+            return newest;
         }
 
         static bool Need(bool ok, string problem)
@@ -42,7 +70,9 @@ namespace Geeddi.EditorTools
             }
             const string path = "Builds/Android/Geeddi.aab";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            PlayerSettings.Android.bundleVersionCode += 1; // every upload needs a higher number
+            int before = PlayerSettings.Android.bundleVersionCode;
+            bool built = false;
+            PlayerSettings.Android.bundleVersionCode = before + 1; // every upload needs a higher number
             EditorUserBuildSettings.buildAppBundle = true;
             try
             {
@@ -54,10 +84,14 @@ namespace Geeddi.EditorTools
                     options = BuildOptions.None
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);
-                if (report.summary.result != BuildResult.Succeeded) PlayerSettings.Android.bundleVersionCode -= 1;
+                built = report.summary.result == BuildResult.Succeeded;
                 Debug.Log("Geeddi release: " + report.summary.result + ", " + path + ", version code " + PlayerSettings.Android.bundleVersionCode);
             }
-            finally { EditorUserBuildSettings.buildAppBundle = false; }
+            finally
+            {
+                EditorUserBuildSettings.buildAppBundle = false;
+                if (!built) PlayerSettings.Android.bundleVersionCode = before; // no file, so the number was not used
+            }
         }
     }
 }
