@@ -175,8 +175,12 @@ namespace Geeddi
         void Main()
         {
             var stage = Stage(0);
-            Person(stage, 40.4f, 1.9f, 1, 3f, 0f, false, Red).keepWithCamera = true;
-            Camel(stage, 35.6f, 1.35f);
+            // She walks between the name and the buttons, which are closer together on a narrow screen.
+            float shape = Screen.width / (float)Mathf.Max(1, Screen.height), half = 5f * shape;
+            float buttons = 40f + half - 425f * 2f * half / Mathf.Max(1280f, 720f * shape);
+            float girl = Mathf.Min(41.8f, buttons - 1.3f);
+            Person(stage, girl, 1.9f, 1, 3f, 0f, false, Red).keepWithCamera = true;
+            Camel(stage, girl - 4.6f, 1.35f);
             game.ShowPicture(0, 0.8f, stage);
             var left = new Vector2(0f, 1f);
             var t = UiKit.Label(root, "Geeddi", left, new Vector2(360f, -120f), new Vector2(560f, 140f), 116, TextAnchor.MiddleLeft, UiKit.Cream);
@@ -399,7 +403,7 @@ namespace Geeddi
         {
             Veil();
             Title("Paused", 240f, 70);
-            Line(WhereAmI, 170f);
+            Line(WhereAmI, 155f);
             Choice("Resume", 0f, 80f, true, game.Resume);
             Choice("Restart level", 0f, -20f, false, game.RestartLevel);
             Choice("Settings", 0f, -120f, false, ToSettings);
@@ -419,7 +423,7 @@ namespace Geeddi
         {
             Veil();
             Title("Level complete", 200f, 78);
-            Line(WhereAmI, 115f);
+            Line(WhereAmI, 103f);
             for (int i = 0; i < 3; i++)
                 UiKit.Icon(root, "heart", i < game.Lives ? Shapes.Hex("#ff5a45") : new Color(1f, 0.92f, 0.8f, 0.25f), Mid, new Vector2(-190f + i * 58f, 35f), 50f);
             UiKit.Icon(root, "bead", Shapes.Hex("#ff9d1e"), Mid, new Vector2(60f, 35f), 40f);
