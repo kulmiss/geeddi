@@ -43,7 +43,11 @@ namespace Geeddi
 
         public void Close()
         {
-            if (root != null) Destroy(root.gameObject);
+            if (root != null)
+            {
+                root.gameObject.SetActive(false); // it goes at the end of the frame, and until then a second finger could still press it
+                Destroy(root.gameObject);
+            }
             root = null;
         }
 
@@ -226,12 +230,13 @@ namespace Geeddi
 
             bool last = talePage == Tales[tale].Length - 1;
             Caption(Loc.T(Tales[tale][talePage]));
-            UiKit.Button(root, Loc.T(last ? "Continue" : "Next"), new Vector2(1f, 0f), new Vector2(-190f, 70f), new Vector2(280f, 80f), true, () =>
+            var safe = UiKit.SafeArea(root);
+            UiKit.Button(safe, Loc.T(last ? "Continue" : "Next"), new Vector2(1f, 0f), new Vector2(-190f, 70f), new Vector2(280f, 80f), true, () =>
             {
                 if (last) EndStory();
                 else { talePage++; Open(Page.Story); }
             });
-            if (!last) UiKit.Button(root, Loc.T("Skip"), Vector2.zero, new Vector2(190f, 70f), new Vector2(280f, 80f), false, EndStory);
+            if (!last) UiKit.Button(safe, Loc.T("Skip"), Vector2.zero, new Vector2(190f, 70f), new Vector2(280f, 80f), false, EndStory);
         }
 
         void Caption(string text)
@@ -253,7 +258,7 @@ namespace Geeddi
 
         void Map()
         {
-            game.ShowPicture(0, 0f, null); // hidden behind the five slices
+            game.HidePicture(); // the five slices cover it
             UiKit.Panel(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, UiKit.Dark, false).raycastTarget = false; // the lines between them
             var worlds = game.database.worlds;
             for (int i = 0; i < worlds.Length; i++)

@@ -130,6 +130,17 @@ namespace Geeddi
             antelopes[1].Sleep();
             Expect("the high jump ends with the last antelope", game.Player.jumpBoost < 1.01f);
 
+            antelopes[0].Wake(game.Player);
+            Time.timeScale = Speed;
+            yield return new WaitForSeconds(antelopes[0].data.awakeSeconds + 0.4f);
+            Time.timeScale = 1f;
+            Expect("the high jump ends when the antelope goes back by itself", !antelopes[0].IsAwake && game.Player.jumpBoost < 1.01f);
+
+            game.Pause();
+            var old = game.ScreensForTest.GetComponentsInChildren<UnityEngine.UI.Button>();
+            game.Resume();
+            Expect("a second finger cannot press a button of a closed screen", old.Length > 0 && !old[0].isActiveAndEnabled);
+
             game.StartLevel(2, 0);
             yield return null;
             var fire = game.Hunters[0].transform.parent.GetComponentsInChildren<Checkpoint>();

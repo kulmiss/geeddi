@@ -126,11 +126,10 @@ namespace Geeddi
         /// <summary>Sends the painting back to the wall at once. Used when the player is hurt.</summary>
         public void Sleep()
         {
-            bool was = IsAwake;
             timeLeft = 0f;
             alive.SetActive(false);
             SetAlpha(wallArt, 1f);
-            if (was && data.power == PaintingPower.AntelopeHighJump && GameManager.I != null && GameManager.I.Player != null)
+            if (data.power == PaintingPower.AntelopeHighJump && GameManager.I != null && GameManager.I.Player != null)
             {
                 // Another antelope may still be awake.
                 bool more = false;

@@ -43,6 +43,7 @@ namespace Geeddi
         public const float GapDepth = 0.2f;
         string timedHint = "";
         GameObject picture;
+        int scenery;
 
         public WorldData CurrentWorld { get { return database.worlds[World]; } }
         public LevelData CurrentLevel { get { return CurrentWorld.levels[Level]; } }
@@ -125,6 +126,7 @@ namespace Geeddi
                 night.a = 0.74f;
                 darkness = Shapes.Make("Darkness", null, Shapes.Darkness, night, respawnPoint, new Vector2(48f, 48f), 40).transform;
             }
+            scenery = World;
             Sound.Music(World);
             SetState(GameState.Playing);
             hud.Refresh();
@@ -150,7 +152,17 @@ namespace Geeddi
             if (picture != null && picture != actors) Destroy(picture);
             picture = actors;
             cam.ShowPicture(database.worlds[Mathf.Clamp(world, 0, database.worlds.Length - 1)], new Vector2(40f, 1.6f), drift);
+            scenery = Mathf.Clamp(world, 0, database.worlds.Length - 1);
             Sound.Music(world);
+        }
+
+        /// <summary>For a menu that covers everything. The old scenery stays, because drawing a new one takes a moment.</summary>
+        public void HidePicture()
+        {
+            if (picture != null) Destroy(picture);
+            picture = null;
+            cam.ShowPicture(database.worlds[scenery], new Vector2(40f, 1.6f), 0f);
+            Sound.Music(0);
         }
 
         // ---------- playing ----------
