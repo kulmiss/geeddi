@@ -10,7 +10,7 @@ namespace Geeddi
     ///   o  bead                   S  enemy               Q  Qori Ismaris starts to chase here
     ///   1  cow painting           2  antelope painting   3  dog painting   4  herd painting
     ///   ~  where the cow bridge or the herd appears (belongs to the painting on its left)
-    ///   m  the path of a moving platform (3 tiles wide)
+    ///   m  the path of a moving platform (4 tiles wide)
     ///   .  empty
     /// Keep every line the same length. The girl jumps about 3 tiles high and 3 tiles far,
     /// and about 6 tiles high after waking the antelope.

@@ -28,7 +28,8 @@ namespace Geeddi
             // Flying drawings are centred on their body, walking ones stand on their feet.
             float lift = data.flies ? data.size.y * 0.5f : 0f;
             var picture = Shapes.Make("Body", v.transform, Art.Get(data.art + "1"), data.body, new Vector2(0f, lift), Vector2.one, 8);
-            Shapes.Make("Hot", v.transform, Art.Get(data.art + "Hot"), data.accent, new Vector2(0f, lift), Vector2.one, 9);
+            Shapes.Make("Hot", v.transform, Art.Get(data.art + "Hot"), data.accent, new Vector2(0f, lift), Vector2.one,
+                GameManager.I != null && GameManager.I.CurrentWorld.dark ? 41 : 9); // eyes shine in the dark
             Flipbook.Add(picture, data.art, data.flies ? 12f : 9f);
 
             var box = go.AddComponent<BoxCollider2D>();

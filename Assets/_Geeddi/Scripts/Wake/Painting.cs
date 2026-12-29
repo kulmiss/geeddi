@@ -131,7 +131,13 @@ namespace Geeddi
             alive.SetActive(false);
             SetAlpha(wallArt, 1f);
             if (was && data.power == PaintingPower.AntelopeHighJump && GameManager.I != null && GameManager.I.Player != null)
-                GameManager.I.Player.jumpBoost = 1f;
+            {
+                // Another antelope may still be awake.
+                bool more = false;
+                var all = GameManager.I.Paintings;
+                for (int i = 0; all != null && i < all.Count; i++) more |= all[i].IsAwake && all[i].data.power == PaintingPower.AntelopeHighJump;
+                if (!more) GameManager.I.Player.jumpBoost = 1f;
+            }
         }
 
         void FixedUpdate()

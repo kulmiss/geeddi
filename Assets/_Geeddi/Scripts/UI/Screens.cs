@@ -30,7 +30,7 @@ namespace Geeddi
         RectTransform root;
         Page page, settingsFrom;
         int world, tale, talePage;
-        bool eraseAsked;
+        bool eraseAsked, storyWaits;
 
         public Page Current { get { return page; } }
 
@@ -70,13 +70,13 @@ namespace Geeddi
         void Update()
         {
             // The Android back button goes one step back on every screen.
-            if (root == null || !GameInput.BackPressed) return;
+            if (root == null || !GameInput.ConsumeBack()) return;
             switch (page)
             {
                 case Page.Main: Application.Quit(); break;
                 case Page.Story: EndStory(); break;
                 case Page.Map: Open(Page.Main); break;
-                case Page.Unlock: Open(Page.Map); break;
+                case Page.Unlock: storyWaits = false; Open(Page.Map); break;
                 case Page.Levels: Open(Page.Map); break;
                 case Page.Settings: Open(settingsFrom); break;
                 case Page.Pause: game.Resume(); break;
@@ -121,6 +121,7 @@ namespace Geeddi
         void ToSettings()
         {
             settingsFrom = page;
+            eraseAsked = false; // the question must always be asked again
             Open(Page.Settings);
         }
 
@@ -329,9 +330,18 @@ namespace Geeddi
             Title("Continue the journey", 200f, 64);
             Line(Loc.T("Open worlds 2 to 5 and the ending."), 110f);
             Line(Loc.T(Store.TestMode ? "Test version: nothing is paid." : "One payment. No ads."), 60f);
-            Choice("Unlock all worlds", -200f, -40f, true, () => Store.Buy(ok => Open(Page.Map)));
-            Choice("Not now", 200f, -40f, false, () => Open(Page.Map));
-            Choice("Restore purchase", 0f, -150f, false, () => Store.Restore(ok => Open(Page.Map)));
+            Choice("Unlock all worlds", -200f, -40f, true, () => Store.Buy(AfterUnlock));
+            Choice("Not now", 200f, -40f, false, () => { storyWaits = false; Open(Page.Map); });
+            Choice("Restore purchase", 0f, -150f, false, () => Store.Restore(AfterUnlock));
+        }
+
+        /// <summary>After World 1 the story goes on. From the map she simply returns to the map.</summary>
+        void AfterUnlock(bool ok)
+        {
+            bool tell = ok && storyWaits;
+            storyWaits = false;
+            if (tell) Tell(1);
+            else Open(Page.Map);
         }
 
         void Settings()
@@ -421,7 +431,7 @@ namespace Geeddi
             int next = game.World + 1;
             game.LeaveLevel();
             if (next >= game.database.worlds.Length) Open(Page.Ending);
-            else if (!Store.Unlocked && !SaveGame.LevelOpen(next, 0)) Open(Page.Unlock);
+            else if (!Store.Unlocked && !SaveGame.LevelOpen(next, 0)) { storyWaits = true; Open(Page.Unlock); }
             else Tell(next);
         }
 

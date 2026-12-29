@@ -94,11 +94,14 @@ namespace Geeddi
             if (mode == Mode.Hunting) mode = Mode.Fleeing;
         }
 
-        /// <summary>Puts him back after the player was hurt, unless a dog already chased him off.</summary>
-        public void ResetChase()
+        /// <summary>
+        /// Puts him back after the player was hurt, unless a dog already chased him off. If she starts
+        /// again beyond the dog he stays away, because there she has no way to get rid of him.
+        /// </summary>
+        public void ResetChase(float startsAt)
         {
             if (mode != Mode.Hunting) return;
-            mode = Mode.Waiting;
+            mode = startsAt > dogX ? Mode.Gone : Mode.Waiting;
             visual.SetActive(false);
         }
     }

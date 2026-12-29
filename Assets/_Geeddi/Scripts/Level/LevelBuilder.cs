@@ -17,6 +17,7 @@ namespace Geeddi
         public readonly List<Painting> Paintings = new List<Painting>();
         public readonly List<Chaser> Chasers = new List<Chaser>();
 
+        static Tile tile;
         string[] rows;
         int width, height;
         WorldData world;
@@ -96,7 +97,7 @@ namespace Geeddi
             renderer.sortingOrder = 1;
             if (Shapes.Unlit != null) renderer.sharedMaterial = Shapes.Unlit;
 
-            var tile = ScriptableObject.CreateInstance<Tile>();
+            if (tile == null) tile = ScriptableObject.CreateInstance<Tile>();
             tile.sprite = Shapes.Square;
             tile.color = world.ground;
             tile.colliderType = Tile.ColliderType.None; // the solid boxes below do the collisions

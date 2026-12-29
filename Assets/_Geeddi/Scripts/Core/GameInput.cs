@@ -13,15 +13,33 @@ namespace Geeddi
     public static class GameInput
     {
         public static bool LeftHeld, RightHeld;
-        static bool jumpQueued, wakeQueued;
+        static bool jumpQueued, wakeQueued, backQueued;
+        static int backFrame = -1;
 
         public static void PressJump() { jumpQueued = true; }
         public static void PressWake() { wakeQueued = true; }
+        public static void PressBack() { backQueued = true; }
 
         public static void Reset()
         {
             LeftHeld = RightHeld = false;
-            jumpQueued = wakeQueued = false;
+            ForgetPresses();
+        }
+
+        /// <summary>Forgets quick taps. An arrow that is still held keeps working.</summary>
+        public static void ForgetPresses() { jumpQueued = wakeQueued = false; }
+
+        /// <summary>
+        /// True once for each press of the back button. The game and the menus both ask, so the first
+        /// one that uses a press takes it away from the other. Otherwise one press would pause the
+        /// game and continue it again in the same moment.
+        /// </summary>
+        public static bool ConsumeBack()
+        {
+            bool pressed = backQueued || KeyBack() && backFrame != Time.frameCount;
+            backQueued = false;
+            if (pressed) backFrame = Time.frameCount;
+            return pressed;
         }
 
         /// <summary>-1 for left, 1 for right, 0 for none.</summary>
@@ -69,9 +87,10 @@ namespace Geeddi
         }
 
         /// <summary>The Android back button, or Escape on a keyboard.</summary>
-        public static bool BackPressed
+        static bool KeyBack()
         {
-            get { var k = Keyboard.current; return k != null && k.escapeKey.wasPressedThisFrame; }
+            var k = Keyboard.current;
+            return k != null && k.escapeKey.wasPressedThisFrame;
         }
 
         static bool KeyWake()
@@ -94,12 +113,12 @@ namespace Geeddi
         }
 
         static bool KeyWake() { return Input.GetKeyDown(KeyCode.E); }
-        public static bool BackPressed { get { return Input.GetKeyDown(KeyCode.Escape); } }
+        static bool KeyBack() { return Input.GetKeyDown(KeyCode.Escape); }
 #else
         static float KeyboardAxis() { return 0f; }
         static bool KeyJump() { return false; }
         static bool KeyWake() { return false; }
-        public static bool BackPressed { get { return false; } }
+        static bool KeyBack() { return false; }
 #endif
     }
 

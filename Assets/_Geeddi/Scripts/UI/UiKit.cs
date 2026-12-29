@@ -44,8 +44,7 @@ namespace Geeddi
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 1f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // everything fits, also on tablets and folding phones
             go.AddComponent<GraphicRaycaster>();
             if (EventSystem.current == null)
             {
@@ -64,12 +63,7 @@ namespace Geeddi
         public static RectTransform SafeArea(Transform parent)
         {
             var rt = Box("Safe Area", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            Rect area = Screen.safeArea;
-            if (Screen.width > 0 && Screen.height > 0 && area.width > 0f)
-            {
-                rt.anchorMin = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
-                rt.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
-            }
+            rt.gameObject.AddComponent<SafeAreaBox>();
             return rt;
         }
 

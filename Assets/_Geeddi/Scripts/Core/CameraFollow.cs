@@ -5,7 +5,7 @@ namespace Geeddi
     /// <summary>
     /// Follows the player smoothly, looks a little ahead of her, and never shows past the level edges.
     /// The view stays at the height of the floor, also when she jumps or stands on something high,
-    /// so the floor and its dangers can always be seen. It only rises when she would leave the picture.
+    /// so the floor and its dangers can always be seen. It rises and widens when she would leave the picture.
     /// In the menus there is no player, and the camera drifts slowly instead.
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -15,14 +15,16 @@ namespace Geeddi
         public float lookAhead = 1.4f;
         [Tooltip("How far the middle of the picture is above the floor.")]
         public float heightAboveFloor = 1.6f;
-        [Tooltip("The view rises when her feet are more than this above the middle of the picture.")]
-        public float highest = 3.1f;
+        [Tooltip("Room kept above her feet, up to the top of the picture.")]
+        public float roomAbove = 1.9f;
+        [Tooltip("Half the height of the picture, normally and when she is so high that the floor would be lost.")]
+        public float closeView = 5f, wideView = 6.8f;
         public float smooth = 3.2f;
 
         Camera cam;
         Backdrop backdrop;
         Rect bounds;
-        float shake, drift, floor;
+        float shake, drift, floor, wantedSize = 5f;
         Vector3 center;
         SpriteRenderer tint;
 
@@ -32,7 +34,7 @@ namespace Geeddi
             backdrop = GetComponent<Backdrop>();
             if (backdrop == null) backdrop = gameObject.AddComponent<Backdrop>();
             cam.orthographic = true;
-            cam.orthographicSize = 5f;
+            cam.orthographicSize = closeView;
             cam.clearFlags = CameraClearFlags.SolidColor;
         }
 
@@ -62,6 +64,14 @@ namespace Geeddi
         {
             if (target == null) return;
             floor = target.transform.position.y;
+            JumpThere();
+        }
+
+        void JumpThere()
+        {
+            cam.orthographicSize = closeView;
+            Wanted();
+            cam.orthographicSize = wantedSize; // the second look uses the right size
             transform.position = center = Wanted();
         }
 
@@ -69,7 +79,7 @@ namespace Geeddi
         /// <summary>Fits the view to a new picture shape. The automatic test uses it.</summary>
         public void Refit()
         {
-            if (target != null) transform.position = center = Wanted();
+            if (target != null) JumpThere();
             if (backdrop != null) backdrop.Place();
         }
 #endif
@@ -102,7 +112,11 @@ namespace Geeddi
             float rate = Mathf.Abs(want.x - center.x) > 15f ? 12f : smooth;
             center = Vector3.Lerp(center, want, 1f - Mathf.Exp(-rate * Time.deltaTime));
             // Never lose her at the top, for example in a high jump beside the antelope.
-            center.y = Mathf.Max(center.y, target.transform.position.y - 3.3f);
+            if (!fell)
+            {
+                cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, wantedSize, 1f - Mathf.Exp(-5f * Time.deltaTime));
+                center.y = Mathf.Max(center.y, target.transform.position.y + 1.7f - cam.orthographicSize);
+            }
             shake -= Time.deltaTime;
             float push = shake > 0f ? Mathf.Sin(shake * 90f) * 0.14f : 0f;
             transform.position = center + new Vector3(push, 0f, 0f);
@@ -121,7 +135,9 @@ namespace Geeddi
                 if (!float.IsNaN(ground)) low = Mathf.Min(low, ground);
             }
             if (low < 1000f) floor = low;
-            float y = Mathf.Max(floor + heightAboveFloor, feet.y - highest);
+            // Show both her and the floor. When she is very high the picture gets wider for that.
+            wantedSize = Mathf.Clamp((feet.y + roomAbove - floor + 1.2f) * 0.5f, closeView, wideView);
+            float y = Mathf.Max(floor + heightAboveFloor, feet.y + roomAbove - halfH);
             x = bounds.width > halfW * 2f ? Mathf.Clamp(x, bounds.xMin + halfW, bounds.xMax - halfW) : bounds.center.x;
             y = bounds.height > halfH * 2f ? Mathf.Clamp(y, bounds.yMin + halfH, bounds.yMax - halfH) : bounds.yMin + halfH;
             return new Vector3(x, y, -10f);

@@ -41,6 +41,8 @@ namespace Geeddi
 
         const float Height = 1.5f, Width = 0.6f;
 
+        static PhysicsMaterial2D slippery;
+
         /// <summary>Builds the player from placeholder shapes. feet is where she stands.</summary>
         public static PlayerController Create(PlayerTuning tuning, Vector2 feet)
         {
@@ -58,9 +60,12 @@ namespace Geeddi
             col.direction = CapsuleDirection2D.Vertical;
             col.size = new Vector2(Width, Height);
             col.offset = new Vector2(0f, Height * 0.5f);
-            var slippery = new PhysicsMaterial2D("PlayerNoFriction");
-            slippery.friction = 0f;      // stops her sticking to walls
-            slippery.bounciness = 0f;
+            if (slippery == null)
+            {
+                slippery = new PhysicsMaterial2D("PlayerNoFriction");
+                slippery.friction = 0f;      // stops her sticking to walls
+                slippery.bounciness = 0f;
+            }
             col.sharedMaterial = slippery;
 
             var player = go.AddComponent<PlayerController>();
@@ -179,9 +184,11 @@ namespace Geeddi
             }
             else
             {
-                Grounded = v.y <= 0.01f && TouchesGround();
                 platform = null;
-                v.x = Mathf.MoveTowards(v.x, 0f, (Grounded ? 16f : 1f) * dt);
+                Grounded = v.y <= 0.01f && TouchesGround();
+                float still = Grounded && platform != null ? platform.SpeedX : 0f; // a boat carries her on
+                platform = null;
+                v.x = Mathf.MoveTowards(v.x, still, (Grounded ? 16f : 1f) * dt);
                 v.y = Mathf.Max(v.y - tuning.gravityDown * dt, -tuning.maxFallSpeed);
             }
             Body.SetVelocity(rb, v);

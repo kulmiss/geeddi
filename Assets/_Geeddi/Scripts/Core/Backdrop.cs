@@ -82,7 +82,10 @@ namespace Geeddi
         public void Place()
         {
             if (root == null || cam == null) return;
-            float h = cam.orthographicSize * 2f, w = h * cam.aspect, x = transform.position.x;
+            // The scenery is made for a picture 10 units high and grows with a wider view.
+            float size = cam.orthographicSize / 5f;
+            root.localScale = new Vector3(size, size, 1f);
+            float h = 10f, w = h * cam.aspect, x = transform.position.x;
             if (sky != null) sky.localScale = new Vector3(w + 0.4f, h + 0.4f, 1f);
             if (sun != null)
             {

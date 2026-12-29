@@ -54,6 +54,7 @@ namespace Geeddi.EditorTools
                     options = BuildOptions.None
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);
+                if (report.summary.result != BuildResult.Succeeded) PlayerSettings.Android.bundleVersionCode -= 1;
                 Debug.Log("Geeddi release: " + report.summary.result + ", " + path + ", version code " + PlayerSettings.Android.bundleVersionCode);
             }
             finally { EditorUserBuildSettings.buildAppBundle = false; }

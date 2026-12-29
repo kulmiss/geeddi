@@ -51,7 +51,6 @@ namespace Geeddi
         void Awake()
         {
             I = this;
-            Screen.sleepTimeout = SleepTimeout.NeverSleep;
             gameObject.AddComponent<PerformanceGuard>();
         }
 
@@ -139,6 +138,7 @@ namespace Geeddi
             Clear();
             State = GameState.Menu;
             Down = DownKind.None;
+            Screen.sleepTimeout = SleepTimeout.SystemSetting;
             cam.Tint(Color.clear);
             Time.timeScale = 1f;
             hud.Show(false);
@@ -167,7 +167,7 @@ namespace Geeddi
                 GameInput.ConsumeWake(); // throw away presses made while a screen is open
                 return;
             }
-            if (GameInput.BackPressed) { Pause(); return; }
+            if (GameInput.ConsumeBack()) { Pause(); return; }
             if (Down != DownKind.None) { WaitWhileDown(); return; }
             safeTime -= Time.deltaTime;
             hintTime -= Time.deltaTime;
@@ -270,7 +270,7 @@ namespace Geeddi
             Lives--;
             Down = kind;
             downTime = 0f;
-            GameInput.Reset();
+            GameInput.ForgetPresses(); // a thumb that stays on an arrow still counts afterwards
             hud.SetHint("");
             hud.SetWakeReady(false);
             hud.Refresh();
@@ -282,7 +282,7 @@ namespace Geeddi
 
         void WaitWhileDown()
         {
-            GameInput.ConsumeWake();
+            GameInput.ForgetPresses();
             downTime += Time.deltaTime;
             bool hit = Down == DownKind.Hit;
             float left = (hit ? HitPause : FallPause) - downTime;
@@ -303,7 +303,7 @@ namespace Geeddi
             }
             safeTime = Tuning.invulnerableTime;
             for (int i = 0; i < level.Paintings.Count; i++) level.Paintings[i].Sleep();
-            for (int i = 0; i < level.Chasers.Count; i++) level.Chasers[i].ResetChase();
+            for (int i = 0; i < level.Chasers.Count; i++) level.Chasers[i].ResetChase(respawnPoint.x);
             Player.Respawn(respawnPoint, Tuning.invulnerableTime);
             cam.Snap();
         }
@@ -324,6 +324,7 @@ namespace Geeddi
             State = s;
             bool playing = s == GameState.Playing;
             Time.timeScale = playing ? 1f : 0f;
+            Screen.sleepTimeout = playing ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting; // menus may let the phone sleep
             if (Player != null) Player.frozen = !playing || Down != DownKind.None;
             if (!playing) GameInput.Reset();
             hud.Show(playing);
@@ -332,6 +333,14 @@ namespace Geeddi
             else if (s == GameState.GameOver) screens.Open(Page.GameOver);
             else if (s == GameState.LevelComplete) screens.Open(Page.LevelComplete);
         }
+
+#if !UNITY_EDITOR
+        /// <summary>Another window, such as the notifications, lies over the game: wait for the player.</summary>
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) Pause();
+        }
+#endif
 
         void OnApplicationPause(bool paused)
         {

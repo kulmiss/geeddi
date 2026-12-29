@@ -80,6 +80,7 @@ namespace Geeddi
             }
             Debug.Log("GEEDDI-TEST: all menu screens opened, errors so far " + errors);
 
+            yield return Rules(game);
             yield return Accidents(game, 0, "gap");
             yield return Accidents(game, 3, "sea");
 
@@ -88,6 +89,57 @@ namespace Geeddi
                     yield return PlayLevel(game, w, l);
 
             Finish(stuck.Count == 0 ? "all levels finished" : "not finished: " + string.Join(", ", stuck.ToArray()));
+        }
+
+        void Expect(string what, bool ok)
+        {
+            Debug.Log("GEEDDI-TEST: " + (ok ? "ok: " : "WRONG: ") + what);
+            if (ok) return;
+            failed++;
+            stuck.Add(what);
+        }
+
+        /// <summary>Checks for mistakes that were found once and must not come back.</summary>
+        IEnumerator Rules(GameManager game)
+        {
+            game.StartLevel(0, 0);
+            Time.timeScale = 1f;
+            yield return new WaitForSeconds(0.4f);
+            GameInput.PressBack();
+            for (int i = 0; i < 3; i++) yield return null;
+            Expect("the back button pauses the game", game.State == GameState.Paused);
+            GameInput.PressBack();
+            for (int i = 0; i < 3; i++) yield return null;
+            Expect("the back button continues the game", game.State == GameState.Playing);
+
+            GameInput.RightHeld = true;
+            game.Hurt();
+            yield return new WaitForSeconds(1.25f);
+            float x = game.Player.Feet.x;
+            yield return new WaitForSeconds(0.5f);
+            Expect("she keeps running after an accident when the arrow is still held", game.Down == DownKind.None && game.Player.Feet.x > x + 0.8f);
+            GameInput.RightHeld = false;
+
+            game.StartLevel(1, 1);
+            yield return null;
+            var antelopes = game.Paintings.FindAll(p => p.data.power == PaintingPower.AntelopeHighJump);
+            antelopes[0].Wake(game.Player);
+            antelopes[1].Wake(game.Player);
+            antelopes[0].Sleep();
+            Expect("the second antelope still gives a high jump when the first sleeps", game.Player.jumpBoost > 1.2f);
+            antelopes[1].Sleep();
+            Expect("the high jump ends with the last antelope", game.Player.jumpBoost < 1.01f);
+
+            game.StartLevel(2, 0);
+            yield return null;
+            var fire = game.Hunters[0].transform.parent.GetComponentsInChildren<Checkpoint>();
+            System.Array.Sort(fire, (a, b) => a.SpawnPoint.x.CompareTo(b.SpawnPoint.x));
+            game.Player.GetComponent<Rigidbody2D>().position = fire[0].SpawnPoint + Vector2.up * 0.1f;
+            yield return new WaitForSeconds(0.3f);
+            bool hunted = game.Hunted;
+            game.Hurt();
+            yield return new WaitForSeconds(1.5f);
+            Expect("Qori Ismaris stays away when she starts again beyond the dog", hunted && !game.Hunted && game.Player.Feet.x > fire[0].SpawnPoint.x - 1f);
         }
 
         /// <summary>Hurts her once by touch and once by a fall, takes pictures, and checks that the game waits before the next try.</summary>

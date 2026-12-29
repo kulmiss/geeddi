@@ -27,12 +27,21 @@ namespace Geeddi
             Paint();
         }
 
-        public void OnPointerDown(PointerEventData e) { Press(true); }
+        const int Nobody = int.MinValue;
+        /// <summary>The finger that holds this button now.</summary>
+        int finger = Nobody;
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            bool again = held;
+            Take(e.pointerId);
+            if (again && onDown != null) onDown(); // a second finger taps while the first still rests here
+        }
 
         public void OnPointerUp(PointerEventData e)
         {
-            Press(false);
-            if (partner != null) partner.Press(false);
+            Release(e.pointerId);
+            if (partner != null) partner.Release(e.pointerId);
         }
 
         /// <summary>The thumb can slide from one arrow to the other without lifting.</summary>
@@ -40,10 +49,23 @@ namespace Geeddi
         {
             if (partner == null) return;
             float mine = Mathf.Abs(e.position.x - transform.position.x), other = Mathf.Abs(e.position.x - partner.transform.position.x);
-            bool onPartner = other < mine;
-            if (onPartner == partner.held && onPartner != held) return;
-            Press(!onPartner);
-            partner.Press(onPartner);
+            HoldButton to = other < mine ? partner : this, from = other < mine ? this : partner;
+            from.Release(e.pointerId);
+            if (to.finger == Nobody) to.Take(e.pointerId);
+        }
+
+        void Take(int id)
+        {
+            finger = id;
+            Press(true);
+        }
+
+        /// <summary>Lets go, but only for the finger that holds it. Another finger lifting changes nothing.</summary>
+        void Release(int id)
+        {
+            if (finger != id) return;
+            finger = Nobody;
+            Press(false);
         }
 
         void Press(bool down)
@@ -55,7 +77,11 @@ namespace Geeddi
             if (act != null) act();
         }
 
-        void OnDisable() { Press(false); }
+        void OnDisable()
+        {
+            finger = Nobody;
+            Press(false);
+        }
 
         /// <summary>Makes the button glow, for example when a painting is close.</summary>
         public void SetReady(bool value)
