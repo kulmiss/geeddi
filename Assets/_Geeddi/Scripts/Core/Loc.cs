@@ -39,7 +39,6 @@ namespace Geeddi
             { "Off", "" },
             { "Erase progress", "" },
             { "Tap again to erase", "" },
-            { "Progress erased", "" },
             // Playing
             { "JUMP", "" },
             { "WAKE", "" },

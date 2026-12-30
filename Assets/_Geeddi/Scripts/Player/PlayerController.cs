@@ -33,7 +33,8 @@ namespace Geeddi
         readonly RaycastHit2D[] hits = new RaycastHit2D[8];
 
         float coyote, buffer, fallSpeed, lean, squash, blink, carry, lastCarry, dustTime;
-        int puff;
+        int puff, hanging;
+        float lastY;
         DownKind down;
         bool inSea;
         float downTime;
@@ -107,6 +108,10 @@ namespace Geeddi
             carry = 0f;
             platform = null;
             Grounded = v.y <= 0.01f && TouchesGround();
+            // Hanging on the very edge of a block counts as standing, so she can always jump away.
+            hanging = !Grounded && Mathf.Abs(rb.position.y - lastY) < 0.0005f ? hanging + 1 : 0;
+            lastY = rb.position.y;
+            if (hanging > 8) Grounded = true;
             if (!Grounded && wasGrounded) v.x += lastCarry; // she keeps the push when she leaves a platform
 
             // Heavy landing: lose some speed and squash.
