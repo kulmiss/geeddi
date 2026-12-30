@@ -4,8 +4,8 @@ An offline 2D platformer for Android about a Somali nomad girl travelling home. 
 Built with Unity 6 (6000.7.1f1), C# and 2D URP.
 
 - **Design preview:** open `docs/design-preview/index.html` in a browser.
-- **Status:** all 5 worlds, 15 levels, menus, saving and sound are written. The code compiles against reference
-  libraries, and a simulated player finishes every level, but this version has **not yet been run in Unity or on a phone**.
+- **Status:** all 5 worlds, 15 levels, menus, saving and sound are written. The self test last passed in Unity
+  at commit `4fb5b08`. Newer changes are tested with a simulated player only, **not yet in Unity or on a phone**.
 - **Still missing:** Somali text, real payments, and testing by real players. See [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Open it on a PC (5 clicks)
