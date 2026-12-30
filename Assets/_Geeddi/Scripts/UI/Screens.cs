@@ -143,7 +143,7 @@ namespace Geeddi
             var go = new GameObject("Picture");
             var w = game.database.worlds[worldIndex];
             // The ground comes along with the camera, so it never ends, however long a menu stays open.
-            Shapes.Make("Ground", go.transform, Shapes.Square, w.ground, new Vector2(40f, -4f), new Vector2(400f, 8f), 1)
+            Shapes.Make("Ground", go.transform, Shapes.Square, w.ground, new Vector2(40f, -20f), new Vector2(400f, 40f), 1)
                 .gameObject.AddComponent<Actor>().keepWithCamera = true;
             Shapes.Make("Edge", go.transform, Shapes.Square, w.rim, new Vector2(40f, -0.05f), new Vector2(400f, 0.1f), 2)
                 .gameObject.AddComponent<Actor>().keepWithCamera = true;
@@ -179,7 +179,7 @@ namespace Geeddi
         {
             var stage = Stage(0);
             // She walks between the name and the buttons, which are closer together on a narrow screen.
-            float shape = Screen.width / (float)Mathf.Max(1, Screen.height), half = 5f * shape;
+            float shape = Screen.width / (float)Mathf.Max(1, Screen.height), half = Mathf.Max(5f * shape, CameraFollow.LeastHalfWidth);
             float buttons = 40f + half - 425f * 2f * half / Mathf.Max(1280f, 720f * shape);
             float girl = Mathf.Min(41.8f, buttons - 1.3f);
             Person(stage, girl, 1.9f, 1, 3f, 0f, false, Red).keepWithCamera = true;

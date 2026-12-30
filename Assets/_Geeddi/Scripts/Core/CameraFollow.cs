@@ -20,6 +20,8 @@ namespace Geeddi
         [Tooltip("Half the height of the picture, normally and when she is so high that the floor would be lost.")]
         public float closeView = 5f, wideView = 6.8f;
         public float smooth = 3.2f;
+        /// <summary>At least this much is seen to each side of the middle, also in a narrow window beside another app.</summary>
+        public const float LeastHalfWidth = 6.6f;
 
         Camera cam;
         Backdrop backdrop;
@@ -28,13 +30,15 @@ namespace Geeddi
         Vector3 center;
         SpriteRenderer tint;
 
+        float Fit(float size) { return Mathf.Max(size, LeastHalfWidth / Mathf.Max(0.1f, cam.aspect)); }
+
         void Prepare()
         {
             if (cam == null) cam = GetComponent<Camera>();
             backdrop = GetComponent<Backdrop>();
             if (backdrop == null) backdrop = gameObject.AddComponent<Backdrop>();
             cam.orthographic = true;
-            cam.orthographicSize = closeView;
+            cam.orthographicSize = Fit(closeView);
             cam.clearFlags = CameraClearFlags.SolidColor;
         }
 
@@ -69,7 +73,7 @@ namespace Geeddi
 
         void JumpThere()
         {
-            cam.orthographicSize = closeView;
+            cam.orthographicSize = Fit(closeView);
             Wanted();
             cam.orthographicSize = wantedSize; // the second look uses the right size
             transform.position = center = Wanted();
@@ -103,6 +107,7 @@ namespace Geeddi
         {
             if (target == null)
             {
+                cam.orthographicSize = Fit(closeView);
                 center.x += drift * Time.unscaledDeltaTime;
                 transform.position = center;
                 return;
@@ -139,7 +144,7 @@ namespace Geeddi
             }
             if (low < 1000f) floor = low;
             // Show both her and the floor. When she is very high the picture gets wider for that.
-            wantedSize = Mathf.Clamp((feet.y + roomAbove - floor + 1.2f) * 0.5f, closeView, wideView);
+            wantedSize = Fit(Mathf.Clamp((feet.y + roomAbove - floor + 1.2f) * 0.5f, closeView, wideView));
             float y = Mathf.Max(floor + heightAboveFloor, feet.y + roomAbove - halfH);
             x = bounds.width > halfW * 2f ? Mathf.Clamp(x, bounds.xMin + halfW, bounds.xMax - halfW) : bounds.center.x;
             y = bounds.height > halfH * 2f ? Mathf.Clamp(y, bounds.yMin + halfH, bounds.yMax - halfH) : bounds.yMin + halfH;
