@@ -53,6 +53,7 @@ namespace Geeddi
         {
             I = this;
             gameObject.AddComponent<PerformanceGuard>();
+            Time.maximumDeltaTime = 0.1f; // when the phone stops for a moment, the game waits instead of running on unseen
         }
 
         void Start()
