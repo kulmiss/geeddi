@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -27,9 +28,8 @@ namespace Geeddi
             Paint();
         }
 
-        const int Nobody = int.MinValue;
-        /// <summary>The finger that holds this button now.</summary>
-        int finger = Nobody;
+        /// <summary>The fingers that rest on this button now. It lets go when the last one leaves.</summary>
+        readonly List<int> fingers = new List<int>();
 
         public void OnPointerDown(PointerEventData e)
         {
@@ -51,21 +51,19 @@ namespace Geeddi
             float mine = Mathf.Abs(e.position.x - transform.position.x), other = Mathf.Abs(e.position.x - partner.transform.position.x);
             HoldButton to = other < mine ? partner : this, from = other < mine ? this : partner;
             from.Release(e.pointerId);
-            if (to.finger == Nobody) to.Take(e.pointerId);
+            to.Take(e.pointerId);
         }
 
         void Take(int id)
         {
-            finger = id;
+            if (!fingers.Contains(id)) fingers.Add(id);
             Press(true);
         }
 
-        /// <summary>Lets go, but only for the finger that holds it. Another finger lifting changes nothing.</summary>
         void Release(int id)
         {
-            if (finger != id) return;
-            finger = Nobody;
-            Press(false);
+            fingers.Remove(id);
+            if (fingers.Count == 0) Press(false);
         }
 
         void Press(bool down)
@@ -79,7 +77,7 @@ namespace Geeddi
 
         void OnDisable()
         {
-            finger = Nobody;
+            fingers.Clear();
             Press(false);
         }
 

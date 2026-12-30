@@ -63,6 +63,7 @@ namespace Geeddi.EditorTools
         [MenuItem("Geeddi/Build Google Play Release (.aab)", priority = 81)]
         public static void Build()
         {
+            GeeddiProjectSetup.Run(); // the same settings as the test build
             if (!Check())
             {
                 EditorUtility.DisplayDialog("Geeddi", "The game is not ready for Google Play yet. The Console lists what is missing.", "OK");

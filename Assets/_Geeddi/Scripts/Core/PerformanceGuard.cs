@@ -6,14 +6,18 @@ namespace Geeddi
     /// Picks a frame rate that fits the screen. It asks Android to show this game at 60 Hz. If the phone
     /// stays at 90 Hz it aims for 90, because asking a 90 Hz screen for 60 frames really gives 45.
     /// If the phone cannot hold it for a while, the game takes the next lower even step, down to
-    /// about 30. A steady low rate looks better than an uneven high one.
+    /// about 30. A steady low rate looks better than an uneven high one. After a minute it tries the higher
+    /// rate once more, in case something else had slowed the phone.
     /// </summary>
     public class PerformanceGuard : MonoBehaviour
     {
         const float WindowSeconds = 4f, SettleSeconds = 5f, Fastest = 91f, Slowest = 31f;
         float time, settle, screenRate;
         int frames, slowWindows, step;
+        float slowTime;
+        bool triedAgain;
 
+        int FirstStep { get { return Mathf.Max(1, Mathf.CeilToInt(screenRate / Fastest)); } }
         float Target { get { return screenRate / step; } }
 
         void Awake()
@@ -65,7 +69,7 @@ namespace Geeddi
         void Fit(float rate)
         {
             screenRate = rate;
-            step = Mathf.Max(1, Mathf.CeilToInt(rate / Fastest));
+            step = FirstStep;
             Apply();
         }
 
@@ -99,6 +103,17 @@ namespace Geeddi
             slowWindows = frames / time < Target * 0.83f ? slowWindows + 1 : 0;
             time = 0f;
             frames = 0;
+            if (step > FirstStep && !triedAgain)
+            {
+                slowTime += WindowSeconds;
+                if (slowTime >= 60f)
+                {
+                    triedAgain = true;
+                    step--;
+                    Apply();
+                    return;
+                }
+            }
             if (slowWindows < 2 || Target <= Slowest) return;
             step++;
             Apply();

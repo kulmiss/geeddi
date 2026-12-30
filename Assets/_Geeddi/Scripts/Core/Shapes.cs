@@ -3,13 +3,13 @@ using UnityEngine;
 namespace Geeddi
 {
     /// <summary>
-    /// Placeholder art made in code: a square, a circle, a triangle and a sky gradient.
+    /// Placeholder art made in code: a square, a circle and a sky gradient.
     /// Every sprite is 1 x 1 world unit, so transform.localScale is its size in units.
     /// Real art can replace these later without touching gameplay code.
     /// </summary>
     public static class Shapes
     {
-        static Sprite square, circle, triangle;
+        static Sprite square, circle;
 
         public static Sprite Square
         {
@@ -149,35 +149,6 @@ namespace Geeddi
                     circle.name = "Circle";
                 }
                 return circle;
-            }
-        }
-
-        /// <summary>A triangle pointing up, with its base on the bottom edge.</summary>
-        public static Sprite Triangle
-        {
-            get
-            {
-                if (triangle == null)
-                {
-                    const int n = 32;
-                    var tex = NewTexture(n, n, FilterMode.Bilinear);
-                    var px = new Color32[n * n];
-                    for (int y = 0; y < n; y++)
-                    {
-                        float half = (1f - (y + 0.5f) / n) * n * 0.5f;
-                        for (int x = 0; x < n; x++)
-                        {
-                            float d = Mathf.Abs(x + 0.5f - n * 0.5f);
-                            float a = Mathf.Clamp01(half - d + 0.5f);
-                            px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-                        }
-                    }
-                    tex.SetPixels32(px);
-                    tex.Apply(false, true);
-                    triangle = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
-                    triangle.name = "Triangle";
-                }
-                return triangle;
             }
         }
 
