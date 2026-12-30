@@ -145,7 +145,7 @@ namespace Geeddi
             yield return null;
             var fire = game.Hunters[0].transform.parent.GetComponentsInChildren<Checkpoint>();
             System.Array.Sort(fire, (a, b) => a.SpawnPoint.x.CompareTo(b.SpawnPoint.x));
-            game.Player.GetComponent<Rigidbody2D>().position = fire[0].SpawnPoint + Vector2.up * 0.1f;
+            game.Player.Respawn(fire[0].SpawnPoint + Vector2.up * 0.1f, 0f);
             yield return new WaitForSeconds(0.3f);
             bool hunted = game.Hunted;
             game.Hurt();

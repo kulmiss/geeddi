@@ -142,8 +142,11 @@ namespace Geeddi
         {
             var go = new GameObject("Picture");
             var w = game.database.worlds[worldIndex];
-            Shapes.Make("Ground", go.transform, Shapes.Square, w.ground, new Vector2(40f, -4f), new Vector2(400f, 8f), 1);
-            Shapes.Make("Edge", go.transform, Shapes.Square, w.rim, new Vector2(40f, -0.05f), new Vector2(400f, 0.1f), 2);
+            // The ground comes along with the camera, so it never ends, however long a menu stays open.
+            Shapes.Make("Ground", go.transform, Shapes.Square, w.ground, new Vector2(40f, -4f), new Vector2(400f, 8f), 1)
+                .gameObject.AddComponent<Actor>().keepWithCamera = true;
+            Shapes.Make("Edge", go.transform, Shapes.Square, w.rim, new Vector2(40f, -0.05f), new Vector2(400f, 0.1f), 2)
+                .gameObject.AddComponent<Actor>().keepWithCamera = true;
             return go;
         }
 
