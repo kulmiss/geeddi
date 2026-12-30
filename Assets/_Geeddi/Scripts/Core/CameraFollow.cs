@@ -119,7 +119,10 @@ namespace Geeddi
             }
             shake -= Time.deltaTime;
             float push = shake > 0f ? Mathf.Sin(shake * 90f) * 0.14f : 0f;
-            transform.position = center + new Vector3(push, 0f, 0f);
+            Vector3 at = center + new Vector3(push, 0f, 0f);
+            float halfW = cam.orthographicSize * cam.aspect;
+            if (bounds.width > halfW * 2f) at.x = Mathf.Clamp(at.x, bounds.xMin + halfW, bounds.xMax - halfW); // never past the ends of the level
+            transform.position = at;
         }
 
         Vector3 Wanted()
